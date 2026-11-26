@@ -26,7 +26,7 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 
 | Experiment | Setting | Size |
 |---|---|---|
-| Candidate experiment | 181 screened SWE-bench Lite tasks and 274 screened SWE-bench Verified tasks, 0, 10, or 20 other candidate functions, known and unknown prompts | 3,021 response slots from DeepSeek Flash, Qwen3-Coder-30B-A3B-Instruct, and GLM-4.5-Air |
+| Candidate experiment | 181 screened SWE-bench Lite tasks and 274 screened SWE-bench Verified tasks, 0, 10, or 20 other candidate functions, known and unknown prompts | 3,202 response slots from DeepSeek Flash, Qwen3-Coder-30B-A3B-Instruct, and GLM-4.5-Air |
 | Native localizer candidates | Agentless's function-level localization output on the 181 Lite tasks, conditions A, B, and C | 543 task-condition cells with Qwen3-Coder-30B-A3B-Instruct |
 | Agent experiment | mini-SWE-agent 2.4.6 on the 413 distinct screened tasks, marked and unmarked task text | 1,652 runs with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air |
 | System experiments | Agentless, KGCompass, and ExpeRepair on the 300 SWE-bench Lite tasks with DeepSeek-V3, final predictions and 10-sample Oracle pools with added evidence | 300 tasks per condition |
@@ -110,6 +110,7 @@ The 42 tasks shared by the 2 screened sets reuse their Lite responses in the Ver
 | `archives/candidate_sets.tar.gz` | Candidate sets of every task and the screening labels |
 | `archives/candidate_responses.tar.gz` | Request, raw API response, and output text of every candidate response |
 | `archives/candidate_evaluations.tar.gz` | Evaluated patch, official report, and test output of every candidate response |
+| `archives/candidate_named_m0.tar.gz` | Request, raw API response, output text, evaluated patch, official report, and test output of the DeepSeek known prompts with no other candidate function, and the statement overlap of their pairs with opposite outcomes |
 | `archives/native_candidates.tar.gz` | Agentless's localization output, the native-candidate prompts and responses, and the evaluated patches |
 | `archives/agent_runs.tar.gz` | Agent trajectories and the official reports of the submitted and working-tree diffs |
 | `archives/robustness_runs.tar.gz` | Request, raw response, evaluated patch, and official report of every robustness response |
@@ -122,9 +123,9 @@ In agent trajectories, the cluster account and project names are replaced by `us
 
 These details complement the paper.
 
-- DeepSeek Flash is the vendor service `deepseek-flash`, documented as DeepSeek-V4.1-Flash-1017 and accessed in October 2026 with temperature 0, top-p 1, thinking disabled, and a 393,216-token output limit.
+- DeepSeek Flash is the vendor service `deepseek-flash`, documented as DeepSeek-V4.1-Flash-1017 and accessed in October and November 2026 with temperature 0, top-p 1, thinking disabled, and a 393,216-token output limit.
 - Qwen3-Coder-30B-A3B-Instruct runs at revision `b2cff646` in BF16 through vLLM. GLM-4.5-Air runs in BF16 through vLLM with 4-way tensor parallelism and its thinking mode disabled. Both use temperature 0, top-p 1, top-k -1, a repetition penalty of 1.0, an 8,192-token output limit, and seed 20261025.
-- The candidate experiment has 3,021 response slots: 905 Lite and 464 Verified slots for DeepSeek, and 362 Lite and 464 Verified slots each for Qwen and GLM. The Verified slots cover the 232 Verified tasks outside the screened Lite set. 6 DeepSeek requests returned no response, and 3 test runs of Qwen and GLM reached the test limit without a report. These 9 slots have an empty `resolved` value and stage `no_response` or `test_timeout`.
+- The candidate experiment has 3,202 response slots: 1,086 Lite and 464 Verified slots for DeepSeek, and 362 Lite and 464 Verified slots each for Qwen and GLM. The Verified slots cover the 232 Verified tasks outside the screened Lite set. 9 DeepSeek requests returned no response, and 3 test runs of Qwen and GLM reached the test limit without a report. These 12 slots have an empty `resolved` value and stage `no_response` or `test_timeout`.
 - A function is identified by its repository-relative path, qualified name, and pre-patch start line. Candidate sets exclude duplicate, overlapping, and containing source ranges. Patches whose mapping to functions is ambiguous at a boundary have empty edit columns.
 - The native-candidate experiment has 543 task-condition cells and 417 generated responses, because condition B reuses condition A's response on the 126 tasks whose native candidates already cover the developer-modified functions. A single condition A test run reached the test limit and counts as unresolved.
 - Official evaluation uses SWE-bench harness commit `726c5461e2ef52d83cf1ea2107870a8bb3328d57` with 1 CPU, 6 GiB of memory, a 600-second test limit, and a 750-second process limit.

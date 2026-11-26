@@ -58,7 +58,7 @@ def fmt_ci(ci):
 
 def tab_candidate_outcomes():
     print('Table tab-candidate-outcomes: resolved / scored and success rate')
-    cells = [('deepseek', 'lite', m, c) for m, c in ((0, 'unknown'), (10, 'unknown'), (10, 'known'), (20, 'unknown'), (20, 'known'))]
+    cells = [('deepseek', 'lite', m, c) for m in (0, 10, 20) for c in ('unknown', 'known')]
     cells += [(llm, v, 20, c) for llm in ('qwen', 'glm') for v in ('lite', 'verified') for c in ('unknown', 'known')]
     cells += [('deepseek', 'verified', 20, c) for c in ('unknown', 'known')]
     for llm, view, m, cond in cells:
@@ -88,7 +88,8 @@ def tab_identity_effects():
     print('Table tab-identity-effects: known minus unknown on complete pairs')
     first = []
     second = []
-    for llm, view, m in VIEWS + [('deepseek', 'other232', 20)]:
+    # The m=0 comparison has no other candidate functions, so it is reported here and kept out of VIEWS.
+    for llm, view, m in [('deepseek', 'lite', 0)] + VIEWS + [('deepseek', 'other232', 20)]:
         r = identity(llm, view, m)
         print(f'  {label(llm, view, m):32s} pairs {r["pairs"]} K-only {r["b_only"]} U-only {r["a_only"]} '
               f'{r["diff_pp"]:+.1f} {fmt_ci(r["ci_pp"])} p={r["p"]:.3f}')
@@ -97,7 +98,7 @@ def tab_identity_effects():
                      {i: outcome(u) for i, (u, _) in pairs('deepseek', 'lite', b).items()})['p'] for a, b in ((0, 10), (0, 20), (10, 20))]
     for llm in ('qwen', 'glm'):
         second.append(identity(llm, 'other232', 20)['p'])
-    print(f'  Holm family 1, 9 tests, smallest adjusted p {min(holm(first + counts)):.3f}')
+    print(f'  Holm family 1, {len(first + counts)} tests, smallest adjusted p {min(holm(first + counts)):.3f}')
     print(f'  Holm family 2, 7 tests, smallest adjusted p {min(holm(second)):.3f}')
 
 
