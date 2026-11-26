@@ -16,7 +16,7 @@ pip install -r requirements.txt
 python analysis/reproduce.py              # all tables
 python analysis/reproduce.py identity-effects agent   # selected tables
 python analysis/reproduce.py robustness statement-overlap
-python analysis/figures.py                # Figures 3 and 5 into figures/
+python analysis/figures.py                # Figures 2 and 4 into figures/
 ```
 
 The raw archives are stored with Git LFS.
@@ -32,33 +32,30 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 | System experiments | Agentless, KGCompass, and ExpeRepair on the 300 SWE-bench Lite tasks with DeepSeek-V3, final predictions and 10-sample Oracle pools with added evidence | 300 tasks per condition |
 | Robustness checks | Lite 181 tasks: DeepSeek Flash with a 8,192-token output limit (R1), 60 Lite tasks with 4 sampled Qwen3-Coder repeats per prompt (R2), and 3 prompt variants with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air (R3) | 724, 480, and 1,086 responses |
 | Statement overlap | Known and unknown patches that differ in outcome and edit the same developer-modified functions, compared statement by statement | 199 pairs over the 10 identity views |
-| Failure labels | Failure causes of 257 failed candidate responses, labeled by GPT-6.1 through the Codex CLI with an 8-cause codebook | 257 labels and 100 control responses |
+| Failure labels | Failure causes of 257 failed candidate responses, labeled by GPT-6.1 through the Codex CLI with an 8-cause codebook, and sub-labels for the 2 largest causes | 257 labels, 191 sub-labels, and 100 control responses |
 
 ## Paper tables and figures
 
 | Paper | `reproduce.py` argument | Data |
 |---|---|---|
-| Tables 2 and 3 | 
-ative-candidates | data/native/responses.csv |
-| Table 4 | candidate-outcomes | data/candidate/responses.csv |
-| Table 5 | count-contrasts | data/candidate/responses.csv |
-| Table 6 | candidate-composition | data/candidate/responses.csv, data/candidate/composition.csv |
-| Table 7 and the Holm families | identity-effects | data/candidate/responses.csv |
-| Table 8 and Figure 3 | 
-eference-success, igures.py | data/candidate/responses.csv |
-| Table 9 | issue-strata | data/candidate/responses.csv, data/tasks.csv |
-| Tables 10 and 11 | gent | data/agent/runs.csv |
-| Tables 12 and 19, and the control comparisons of RQ2 | evidence | data/system/evidence_controls.csv, data/system/sample_frequencies/ |
-| Table 13 | discordant-sets, statement-overlap | data/candidate/responses.csv, data/candidate/statement_overlap.csv |
-| Table 14 | ailure-causes | data/failure_labels.csv |
-| Tables 15 and 16 | oracle-main | data/system/final_predictions.csv |
-| Tables 17 and 18 | samples | data/system/sample_frequencies/, data/system/final_predictions.csv |
-| Screened Lite 181 rows of Tables 12, 15, 16, and 18, and the 181-task counts of RQ3 | screened_subset.py | data/system/, data/tasks.csv |
-| Figure 5 | igures.py | data/system/final_predictions.csv, data/system/sample_frequencies/ |
-| Robustness runs in Threats to Validity | 
-obustness | data/robustness/ |
+| Tables 2 and 3 | `native-candidates` | `data/native/responses.csv` |
+| Table 4 | `candidate-outcomes` | `data/candidate/responses.csv` |
+| Table 5 | `count-contrasts` | `data/candidate/responses.csv` |
+| Table 6 | `candidate-composition` | `data/candidate/responses.csv`, `data/candidate/composition.csv` |
+| Tables 7 and 8 | `oracle-main` | `data/system/final_predictions.csv` |
+| Table 9 and the Holm families | `identity-effects` | `data/candidate/responses.csv` |
+| Table 10 and Figure 2 | `reference-success`, `figures.py` | `data/candidate/responses.csv` |
+| Table 11 | `issue-strata` | `data/candidate/responses.csv`, `data/tasks.csv` |
+| Tables 12 and 13 | `agent` | `data/agent/runs.csv` |
+| Tables 14 and 19, and the control comparisons of RQ3 | `evidence` | `data/system/evidence_controls.csv`, `data/system/sample_frequencies/` |
+| Table 15 | `discordant-sets`, `statement-overlap` | `data/candidate/responses.csv`, `data/candidate/statement_overlap.csv` |
+| Table 16 | `failure-causes` | `data/failure_labels.csv`, `data/failure_sublabels.csv` |
+| Tables 17 and 18 | `samples` | `data/system/sample_frequencies/`, `data/system/final_predictions.csv` |
+| Screened Lite 181 rows of Tables 7, 8, 14, and 18, and the 181-task counts of RQ3 | `screened_subset.py` | `data/system/`, `data/tasks.csv` |
+| Figure 4 | `figures.py` | `data/system/final_predictions.csv`, `data/system/sample_frequencies/` |
+| Robustness runs in Threats to Validity | `robustness` | `data/robustness/` |
 
-Table 1 lists the experiment settings, and Figures 1, 2, and 4 are illustrations.
+Table 1 lists the experiment settings, and Figures 1 and 3 are illustrations.
 
 The script also prints analyses that the paper does not tabulate: repetition-loop counts with `loop-counts`, stage transitions with `stage-transitions`, the shared-prompt comparison with `shared-prompt`, DeepSeek completion reasons with `output-tail`, and the split-budget and all-sample counts within `evidence`.
 
@@ -102,6 +99,7 @@ The 42 tasks shared by the 2 screened sets reuse their Lite responses in the Ver
 `data/native/responses.csv` and `data/agent/runs.csv` hold the outcomes of the native-candidate and agent experiments.
 `data/system/` holds the final predictions and 10-sample success counts of the 3 repair systems, the shared-prompt summary, and the added-evidence comparisons with their filler and wrong-evidence controls.
 `data/failure_labels.csv` holds the failure cause and the labeler's explanation for each labeled response.
+`data/failure_sublabels.csv` holds a sub-label for each of the 191 responses labeled `wrong_mechanism` or `incomplete_fix`. `assigned_by` is `script` when a recorded fact decides the sub-label and `labeler` when GPT-6.1 answers the codebook's yes/no questions, `labeler_answer` is the labeler's answer before the fixed mapping to the reported sub-label, and `evidence_quote` is a verified quote from the response or the patch.
 
 ## Raw archives
 
@@ -115,6 +113,7 @@ The 42 tasks shared by the 2 screened sets reuse their Lite responses in the Ver
 | `archives/agent_runs.tar.gz` | Agent trajectories and the official reports of the submitted and working-tree diffs |
 | `archives/robustness_runs.tar.gz` | Request, raw response, evaluated patch, and official report of every robustness response |
 | `archives/failure_labels.tar.gz` | Codebook, labeling prompts, and the labeler's raw outputs |
+| `archives/failure_sublabels.tar.gz` | Second-level codebook, pilot, labeling prompts, the labeler's raw outputs of both passes, and the scripts that assign and verify the sub-labels |
 
 Response headers and runtime state files are not included.
 In agent trajectories, the cluster account and project names are replaced by `user` and `project`.
@@ -130,7 +129,7 @@ These details complement the paper.
 - The native-candidate experiment has 543 task-condition cells and 417 generated responses, because condition B reuses condition A's response on the 126 tasks whose native candidates already cover the developer-modified functions. A single condition A test run reached the test limit and counts as unresolved.
 - Official evaluation uses SWE-bench harness commit `726c5461e2ef52d83cf1ea2107870a8bb3328d57` with 1 CPU, 6 GiB of memory, a 600-second test limit, and a 750-second process limit.
 - The 3 Verified identity views cover all 274 tasks, the 232 tasks outside the screened Lite set, and the 222 tasks outside the 300-task Lite split. Lite has 65, 6, and 110 tasks whose issue names all, some, or none of the developer-modified functions, and Verified has 119, 12, and 143.
-- The failure codebook was fixed after a 20-response pilot. On 100 control responses, the labeler agrees with the automated facts on 100, 92, and 98 answers about whether the patch edits the developer-modified functions, whether its target tests pass, and whether the response names these functions before its first edit.
+- The failure codebook was fixed after a 20-response pilot. The second-level codebook splits `wrong_mechanism` and `incomplete_fix` and was fixed after a 40-response pilot. A script assigns `different_statements` when the patch shares no edited statement with the developer patch and `missed_function` when the patch leaves a developer-modified function unedited, which covers 49 of the 191 responses. GPT-6.1 answers yes/no questions in a fixed order for the other 142, and a fixed mapping merges its answers `no_behavior_change` and `suppress_symptom` into `faulty_logic_kept` and `wrong_condition` into `wrong_computation`. A second labeling pass on 40 randomly drawn responses assigns the same reported sub-label to all 40, and the labeler answers before the mapping agree on 25 of the 27 labeler-assigned responses. On 100 control responses, the labeler agrees with the automated facts on 100, 92, and 98 answers about whether the patch edits the developer-modified functions, whether its target tests pass, and whether the response names these functions before its first edit.
 - The robustness responses are scored with the same harness commit and limits inside the per-task SWE-bench images run through Singularity on a cluster without Docker. The evaluator overlays the image's `/etc/localtime` with its UTC file because Singularity otherwise binds the host's time zone. On 413 developer patches, 409 resolve, and the 4 that fail are the same tasks that fail on the Docker host or are nondeterministic. Responses to those 4 tasks count as unresolved.
 - Wrong-evidence controls longer than their informative prompt are truncated at the tail to the matched token budget.
 

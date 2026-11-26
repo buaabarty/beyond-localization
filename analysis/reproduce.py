@@ -465,6 +465,12 @@ def tab_failure_causes():
     total = sum(labels.values())
     for k, v in labels.most_common():
         print(f'  {k}: {v} ({100 * v / total:.1f}%)')
+    subs = read('failure_sublabels.csv')
+    for parent in ('wrong_mechanism', 'incomplete_fix'):
+        counts = collections.Counter((r['sublabel'], r['assigned_by']) for r in subs if r['label'] == parent)
+        print(f'  sub-labels of {parent} ({sum(counts.values())}):')
+        for (k, by), v in counts.most_common():
+            print(f'    {k}: {v} ({100 * v / total:.1f}%), assigned by {by}')
 
 
 TABLES = {'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_count_contrasts, 'identity-effects': tab_identity_effects,
