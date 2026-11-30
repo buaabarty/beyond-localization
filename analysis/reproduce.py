@@ -329,15 +329,81 @@ def _oracle_main(fp, systems):
             print(hit)
 
 
+def _single_run():
+    """One temperature-0 patch per task and setting: the 2 pipelines and mini-SWE-agent with Qwen3-Coder."""
+    out = collections.defaultdict(dict)
+    for r in read('system/single_run/final_t0.csv'):
+        out[(r['system'], r['config'])][r['instance_id']] = (bool(boolean(r['has_patch'])), bool(boolean(r['resolved'])))
+    for r in read('agent/runs.csv'):
+        if r['llm'] == 'qwen':
+            cfg = {'unmarked': 'baseline', 'marked': 'oracle'}[r['condition']]
+            out[('mini-SWE-agent', cfg)][r['instance_id']] = (r['submission_kind'] == 'diff', bool(boolean(r['resolved'])))
+    return out
+
+
 def tab_oracle_main():
-    print('Tables tab-oracle-main and tab-baseline-span: final predictions of the 3 systems with Qwen3-Coder')
+    print('Tables tab-oracle-main and tab-baseline-span: one temperature-0 patch per task and setting with Qwen3-Coder')
+    run, fp, sets = _single_run(), final_predictions(), task_sets()
+    agent = {r['instance_id']: r for r in read('agent/runs.csv') if r['llm'] == 'qwen' and r['condition'] == 'unmarked'}
+    second = collections.defaultdict(dict)
+    for r in read('system/single_run/second_run_oracle.csv'):
+        second[r['system']][r['instance_id']] = bool(boolean(r['resolved']))
+    for view, name in SPLITS:
+        ids = sets[view]
+        print(f'  {name}')
+        results = []
+        for s in ('Agentless', 'KGCompass', 'mini-SWE-agent'):
+            line = []
+            for cfg in ('baseline', 'oracle'):
+                vals = [run[(s, cfg)].get(i, (False, False)) for i in ids]
+                res, sub = sum(v[1] for v in vals), sum(v[0] for v in vals)
+                line.append(f'{cfg} resolved {res} ({100 * res / len(ids):.1f}), patch submitted {100 * sub / len(ids):.1f}, '
+                            f'resolved among submitted {100 * res / sub:.1f}')
+            base = {i: run[(s, 'baseline')].get(i, (False, False))[1] for i in ids}
+            orac = {i: run[(s, 'oracle')].get(i, (False, False))[1] for i in ids}
+            if s == 'mini-SWE-agent':
+                hit = [i for i in ids if agent[i]['first_target_file_step'] not in ('', 'None')]
+            else:
+                hit = [i for i in ids if fp[(s, 'baseline')][i]['oracle_rank'] and float(fp[(s, 'baseline')][i]['oracle_rank']) < 9999]
+            results.append((s, line, paired(base, orac), hit, base, orac))
+        for (s, line, r, hit, base, orac), a in zip(results, holm([x[2]['p'] for x in results])):
+            print(f'    {s}: ' + '; '.join(line))
+            print(f'    oracle only {r["b_only"]}, baseline only {r["a_only"]}, {r["diff_pp"]:+.1f} pp, p={r["p"]:.2g}, Holm over the systems {a:.2g}')
+            b, o = sum(base[i] for i in hit), sum(orac[i] for i in hit)
+            print(f'    Baseline run reaches the developer-changed code on {len(hit)}: baseline {b} ({100 * b / len(hit):.1f}), '
+                  f'oracle {o} ({100 * o / len(hit):.1f})')
+            if s in second:
+                again = sum(second[s].get(i, False) for i in ids)
+                print(f'    second temperature-0 Oracle run resolves {again} (first run {sum(orac.values())}, gain over baseline {sum(orac.values()) - sum(base.values())})')
+
+
+def tab_evidence_single():
+    print('Table tab-evidence-transfer: one temperature-0 patch per condition, Agentless interface with KGCompass graph evidence')
+    run, sets = _single_run(), task_sets()
+    ev = collections.defaultdict(dict)
+    for r in read('system/single_run/evidence_t0.csv'):
+        ev[r['condition']][r['instance_id']] = bool(boolean(r['resolved']))
+    for view, name in SPLITS:
+        ids = [i for i in sets[view] if i in ev['added_kgcompass']]
+        cond = {'native': {i: run[('Agentless', 'oracle')][i][1] for i in ids}}
+        cond.update({c: {i: ev[c + '_kgcompass'][i] for i in ids} for c in ('added', 'filler', 'wrong')})
+        print(f'  {name}: tasks {len(ids)}; ' + ', '.join(f'{c} {sum(v.values())} ({100 * sum(v.values()) / len(ids):.1f})' for c, v in cond.items()))
+        tests = [(c, paired(cond[c], cond['added'])) for c in ('filler', 'wrong')]
+        for (c, r), a in zip(tests, holm([r['p'] for _, r in tests])):
+            print(f'    added vs {c}: added only {r["b_only"]}, {c} only {r["a_only"]}, p={r["p"]:.2g}, Holm over the 2 controls {a:.2g}')
+        r = paired(cond['native'], cond['added'])
+        print(f'    added vs native: added only {r["b_only"]}, native only {r["a_only"]}, p={r["p"]:.2g}')
+
+
+def tab_earlier_final():
+    print('Multi-sample final predictions of Agentless, KGCompass, and ExpeRepair with Qwen3-Coder (not reported in the paper)')
     _oracle_main(final_predictions(), SYSTEMS)
     print('ExpeRepair under the format-tolerant extraction (data/system/experepair_tolerant, not tabulated in the paper)')
     _oracle_main(final_predictions('system/experepair_tolerant/final_predictions.csv'), ('ExpeRepair',))
 
 
 def tab_samples():
-    print('Tables tab-selection-summary and tab-success-frequency, and Figure fig-frontier-overlap: 10-sample Oracle pools')
+    print('10-sample Oracle pools of the multi-sample runs (not reported in the paper)')
     sets = task_sets()
     fp = final_predictions()
     for view, name in SPLITS:
@@ -423,7 +489,7 @@ def _evidence(interface, folder, pool_folder=None):
 
 
 def tab_evidence():
-    print('Tables tab-evidence-transfer and tab-evidence-reach: Solved@10 with added evidence, its controls, and the native Oracle pool')
+    print('Solved@10 with added evidence, its controls, and the native Oracle pool (multi-sample runs, not reported in the paper)')
     print('Each condition is counted on the tasks for which the source evidence exists. Holm adjustment runs over the 3 sources of one interface, control, and task set.')
     print('Agentless as the receiving interface')
     _evidence('Agentless', 'system/sample_frequencies')
@@ -537,8 +603,8 @@ def tab_failure_causes():
 TABLES = {'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_count_contrasts, 'identity-effects': tab_identity_effects,
           'loop-counts': tab_loop_counts, 'stage-transitions': tab_stage_transitions, 'reference-success': tab_reference_success,
           'discordant-sets': tab_discordant_sets, 'candidate-composition': tab_candidate_composition, 'issue-strata': tab_issue_strata,
-          'native-candidates': tab_native_candidates, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'samples': tab_samples,
-          'evidence': tab_evidence, 'robustness': tab_robustness, 'statement-overlap': tab_statement_overlap, 'output-tail': tab_output_tail, 'failure-causes': tab_failure_causes}
+          'native-candidates': tab_native_candidates, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'evidence': tab_evidence_single,
+          'earlier-final': tab_earlier_final, 'earlier-samples': tab_samples, 'earlier-evidence': tab_evidence, 'robustness': tab_robustness, 'statement-overlap': tab_statement_overlap, 'output-tail': tab_output_tail, 'failure-causes': tab_failure_causes}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TABLES:

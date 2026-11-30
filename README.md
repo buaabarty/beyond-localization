@@ -16,7 +16,7 @@ pip install -r requirements.txt
 python analysis/reproduce.py              # all tables
 python analysis/reproduce.py identity-effects agent   # selected tables
 python analysis/reproduce.py robustness statement-overlap
-python analysis/figures.py                # Figures 2 and 4 into figures/
+python analysis/figures.py                # Figure 2 into figures/
 ```
 
 The raw archives are stored with Git LFS.
@@ -29,7 +29,7 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 | Candidate experiment | 181 screened SWE-bench Lite tasks and 274 screened SWE-bench Verified tasks, 0, 10, or 20 other candidate functions, known and unknown prompts | 7,434 response slots from DeepSeek Flash, Qwen3-Coder-30B-A3B-Instruct, and GLM-4.5-Air |
 | Native localizer candidates | The function-level localization output of Agentless with Qwen3-Coder-30B-A3B-Instruct on the 181 Lite tasks, conditions A, B, and C | 543 task-condition cells with Qwen3-Coder-30B-A3B-Instruct |
 | Agent experiment | mini-SWE-agent 2.4.6 on the 413 distinct screened tasks, marked and unmarked task text, which the paper calls Named and Unnamed | 1,652 runs with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air |
-| System experiments | Agentless, KGCompass, and ExpeRepair on the 413 distinct screened tasks with Qwen3-Coder-30B-A3B-Instruct, final predictions and 10-sample Oracle pools with added evidence | 413 tasks per condition |
+| System experiments | Agentless, KGCompass, and mini-SWE-agent on the 413 distinct screened tasks with Qwen3-Coder-30B-A3B-Instruct, one temperature-0 patch per task under native and oracle localization, and added graph evidence on the Agentless interface | 413 tasks per condition |
 | Robustness checks | Lite 181 tasks: DeepSeek Flash with a 8,192-token output limit (R1), 60 Lite tasks with 4 sampled Qwen3-Coder repeats per prompt (R2), and 3 prompt variants with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air (R3) | 724, 480, and 1,086 responses |
 | Statement overlap | Known and unknown patches that differ in outcome and edit the same developer-modified functions, compared statement by statement | 608 pairs over the 27 identity views |
 | Failure labels | Failure causes of 257 failed candidate responses, labeled by GPT-6.1 through the Codex CLI with an 8-cause codebook, and sub-labels for the 2 largest causes | 257 labels, 191 sub-labels, and 100 control responses |
@@ -42,21 +42,20 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 | Table 4 | `candidate-outcomes` | `data/candidate/responses.csv` |
 | Table 5 | `count-contrasts` | `data/candidate/responses.csv` |
 | Table 6 | `candidate-composition` | `data/candidate/responses.csv`, `data/candidate/composition.csv` |
-| Tables 7 and 8 | `oracle-main` | `data/system/final_predictions.csv` |
+| Tables 7 and 8 | `oracle-main` | `data/system/single_run/`, `data/agent/runs.csv`, `data/system/final_predictions.csv` (localization ranks) |
 | Table 9 and the Holm families | `identity-effects` | `data/candidate/responses.csv` |
 | Table 10 and Figure 2 | `reference-success`, `figures.py` | `data/candidate/responses.csv` |
 | Table 11 | `issue-strata` | `data/candidate/responses.csv`, `data/tasks.csv` |
 | Tables 12 and 13 | `agent` | `data/agent/runs.csv` |
-| Tables 14 and 19, and the control comparisons of RQ3 | `evidence` | `data/system/sample_frequencies/`, `data/system/experepair_tolerant/` |
+| Table 14 | `evidence` | `data/system/single_run/` |
 | Table 15 | `discordant-sets`, `statement-overlap` | `data/candidate/responses.csv`, `data/candidate/statement_overlap.csv` |
 | Table 16 | `failure-causes` | `data/failure_labels.csv`, `data/failure_sublabels.csv` |
-| Tables 17 and 18 | `samples` | `data/system/sample_frequencies/`, `data/system/final_predictions.csv` |
-| Figure 4 | `figures.py` | `data/system/final_predictions.csv`, `data/system/sample_frequencies/` |
 | Robustness runs in Threats to Validity | `robustness` | `data/robustness/` |
 
 Table 1 lists the experiment settings, and Figures 1 and 3 are illustrations.
+The second temperature-0 run in Threats to Validity is printed by `oracle-main` from `data/system/single_run/second_run_oracle.csv`.
 
-The script also prints analyses that the paper does not tabulate: repetition-loop counts with `loop-counts`, stage transitions with `stage-transitions`, DeepSeek completion reasons with `output-tail`, ExpeRepair's final predictions under the format-tolerant extraction within `oracle-main`, and the conditions with ExpeRepair as the receiving interface under both extraction rules within `evidence`.
+The script also prints analyses that the paper does not tabulate: repetition-loop counts with `loop-counts`, stage transitions with `stage-transitions`, DeepSeek completion reasons with `output-tail`, and the earlier multi-sample system runs with `earlier-final`, `earlier-samples`, and `earlier-evidence`.
 
 Paired comparisons use exact two-sided McNemar tests and percentile 95% task-bootstrap intervals with 10,000 replicates and seed 20261024, as implemented in `analysis/stats.py`.
 
@@ -96,7 +95,8 @@ The 42 tasks shared by the 2 screened sets reuse their Lite responses in the Ver
 
 `data/candidate/composition.csv` records how many presented candidates share a file with the developer-modified functions.
 `data/native/responses.csv` and `data/agent/runs.csv` hold the outcomes of the native-candidate and agent experiments.
-`data/system/` holds the final predictions and 10-sample success counts of the 3 repair systems with Qwen3-Coder-30B-A3B-Instruct, and the added-evidence pools with their filler and wrong-evidence controls. An added-evidence file of the Agentless interface has a row for every task whose source produced evidence.
+`data/system/single_run/` holds the system results that the paper reports. `final_t0.csv` has one temperature-0 patch per task and setting for Agentless and KGCompass, `evidence_t0.csv` has one temperature-0 patch per task for the Agentless interface with KGCompass graph evidence and its filler and wrong-evidence controls, and `second_run_oracle.csv` has a second temperature-0 run of both Oracle variants. The mini-SWE-agent rows of the system tables come from the Qwen runs in `data/agent/runs.csv`, where `unmarked` is Baseline and `marked` is Oracle.
+The other files in `data/system/` come from earlier multi-sample runs of Agentless, KGCompass, and ExpeRepair with Qwen3-Coder-30B-A3B-Instruct: final predictions after each pipeline's own patch selection, 10-sample success counts, and added-evidence pools. The paper does not report them. `final_predictions.csv` also supplies the localization rank that defines the subset of Table 8.
 `data/system/experepair_tolerant/` holds ExpeRepair's results under a second, format-tolerant extraction rule, and `format_table.csv` counts the output formats of its samples.
 `data/earlier_deepseek_v3/` holds earlier runs of the system and native-candidate experiments with DeepSeek-V3 localization on the 300 Lite tasks. The paper does not report them, and `reproduce.py` does not read them.
 `data/failure_labels.csv` holds the failure cause and the labeler's explanation for each labeled response.
@@ -136,14 +136,13 @@ These details complement the paper.
 
 ## Repair systems
 
-The modified Agentless, KGCompass, and ExpeRepair pipelines are archived on Zenodo at <https://doi.org/10.5281/zenodo.19232375>.
+The modified Agentless and KGCompass pipelines are archived on Zenodo at <https://doi.org/10.5281/zenodo.19232375>.
 This repository contains the per-task outcomes of the system runs that the paper reports.
 
-- **LLM and serving.** All 3 systems use Qwen3-Coder-30B-A3B-Instruct at revision `b2cff646` in BF16 through an online vLLM server, with a 65,536-token context window and an 8,192-token output limit. A request that does not fit the context window is not truncated and counts as a failed request.
-- **Sampling.** Each pipeline keeps its own sampling settings. Agentless and KGCompass draw sample 0 at temperature 0 and the other samples at temperature 0.8 with top-p 0.95. ExpeRepair's client sends no temperature, so the server default of 1.0 applies. Sample `k` uses seed 20261025 + `k`. The samples are recorded, not reproducible bit for bit, because the online server does not reproduce per-request seeds under concurrent load.
-- **Tasks without a result.** `matplotlib__matplotlib-25122` has no Agentless final prediction, because the pipeline's regression-test step stops on an empty test list. `matplotlib__matplotlib-13989` and `sympy__sympy-20801` have no KGCompass graph output. ExpeRepair stops before patch generation on 78 tasks: its Oracle setting still runs reproduction and the native search before it substitutes the oracle locations, and a failed reproduction or a search prompt beyond the context window ends the task. All of these count as unresolved.
-- **Evidence coverage.** With Agentless as the receiving interface, KGCompass evidence exists for 411 of the 413 distinct tasks, ExpeRepair evidence for 335, and both for 334. Each condition is compared with its controls and with the native pool on the tasks it covers.
-- **ExpeRepair as the receiving interface.** The inserted Agentless and KGCompass prompts carry SEARCH/REPLACE instructions, and Qwen then answers in that format instead of ExpeRepair's own. ExpeRepair's extraction parses almost none of these samples, and the filler controls keep ExpeRepair's format, so the conditions differ in output format as well as in content. `data/system/experepair_tolerant/` repeats the scoring with a rule that also accepts SEARCH/REPLACE blocks when the original extraction yields no patch. The rule was fixed before any outcome under it was computed and applies to every condition. The paper reports the added-evidence experiment for the Agentless interface only.
+- **LLM and serving.** Agentless and KGCompass use Qwen3-Coder-30B-A3B-Instruct at revision `b2cff646` in BF16 through an online vLLM server, with a 65,536-token context window and an 8,192-token output limit. A request that does not fit the context window is not truncated and counts as a failed request. The mini-SWE-agent runs use the same LLM with a 131,072-token context window.
+- **Single run.** The paper scores one patch per task and setting, generated at temperature 0 with seed 20261025. For Agentless, this patch is sample 0 of its repair step after the usual postprocessing, without test-based patch selection. KGCompass calls the LLM once per setting. The outputs are recorded, not reproducible bit for bit, because the online server does not reproduce outputs under concurrent load. `second_run_oracle.csv` records a second temperature-0 run of the same Oracle prompts.
+- **Tasks without a patch.** Agentless sends no repair request on 101 Baseline tasks, because its localization output contains no usable file content, and it writes an empty patch. `matplotlib__matplotlib-13989` and `sympy__sympy-20801` have no KGCompass graph output. All of these count as unresolved.
+- **Evidence coverage.** KGCompass evidence exists for 411 of the 413 distinct tasks. The added-evidence comparison covers these tasks, and its native comparison is the Oracle patch of Agentless in `final_t0.csv`.
 - **KGCompass graph output.** The runs reuse the existing graph-mining output of each task and regenerate only the LLM steps.
 
 ## License
