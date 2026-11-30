@@ -1,0 +1,13 @@
+set,expe,sr,both,neither,empty,orig_applicable,tolerant_applicable,samples
+experepair_agentless,0,3350,0,0,0,0,3258,3350
+experepair_agentless__exact_filler,3344,0,0,6,0,1266,1266,3350
+experepair_agentless__irrelevant_hn,1435,1888,2,15,0,568,1416,3340
+experepair_kg,104,3131,2,103,0,31,2888,3340
+experepair_kg__exact_filler,3336,0,0,4,0,1281,1281,3340
+experepair_kg__irrelevant_hn,1077,1972,5,286,0,376,1413,3340
+experepair_union,28,3312,0,0,0,17,3271,3340
+experepair_union__exact_filler,3335,0,0,5,0,1333,1333,3340
+experepair_union__irrelevant_hn,851,2444,8,37,0,267,1168,3340
+final_baseline,1438,0,0,2,0,686,686,1440
+final_oracle,2436,0,0,4,0,513,513,2440
+pool,3347,0,0,3,40,1121,1121,3390

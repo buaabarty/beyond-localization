@@ -2,9 +2,10 @@
 """Draw the data figures of the paper into figures/.
 
 Figure screened-reference-touch plots the known-minus-unknown differences of Table tab-reference-success.
-Figure frontier-overlap draws the solved-task overlap of the 3 repair systems.
+Figure frontier-overlap draws the solved-task overlap of the 3 repair systems on the 181 filtered Lite tasks.
 Usage: python analysis/figures.py
 """
+import os
 import sys
 from pathlib import Path
 
@@ -15,15 +16,16 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib.patches import Circle  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import boolean, outcome  # noqa: E402
-from reproduce import ORACLE_POOLS, SYSTEMS, VIEWS, final_predictions, frequencies, label, pairs  # noqa: E402
+from common import boolean, outcome, task_sets  # noqa: E402
+from reproduce import GRID, ORACLE_POOLS, SYSTEMS, final_predictions, frequencies, label, pairs  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / 'figures'
 
 
 def use_body_font():
     """Use Linux Libertine, the body font of the ACM template, when it is installed."""
-    for path in font_manager.findSystemFonts():
+    extra = os.environ.get('PAPER_FONT_DIR')  # for example the libertine folder of a TeX installation
+    for path in font_manager.findSystemFonts() + (font_manager.findSystemFonts(fontpaths=[extra]) if extra else []):
         if 'LinLibertine' in path:
             font_manager.fontManager.addfont(path)
     if any('Linux Libertine' in f.name for f in font_manager.fontManager.ttflist):
@@ -34,9 +36,7 @@ def use_body_font():
 
 def reference_touch():
     rows = []
-    for llm, view, m in VIEWS:
-        if view == 'non_lite':
-            continue
+    for llm, view, m in GRID:
         n = tu = tk = su = sk = 0
         for u, k in pairs(llm, view, m).values():
             if outcome(u) is None or outcome(k) is None or u['touch_g'] == '' or k['touch_g'] == '':
@@ -46,16 +46,17 @@ def reference_touch():
             tk += k['touch_g'] == '1'
             su += outcome(u)
             sk += outcome(k)
-        name = label(llm, view).replace(', m=', ', $m$=')
-        if llm == 'deepseek' and view == 'lite':
-            name += f', $m$={m}'
+        name = label(llm, view) + f', $m$={m}'
         rows.append((name, 100 * (tk - tu) / n, 100 * (sk - su) / n))
     rows.reverse()
-    fig, ax = plt.subplots(figsize=(6.0, 2.9))
+    fig, ax = plt.subplots(figsize=(6.0, 5.4))
     y = range(len(rows))
     ax.axvline(0, color='0.6', lw=0.8)
     ax.scatter([r[1] for r in rows], [i + 0.12 for i in y], marker='o', color='#1f5a96', label='Reference touch', zorder=3)
     ax.scatter([r[2] for r in rows], [i - 0.12 for i in y], marker='s', color='#c4581f', label='Success', zorder=3)
+    for i in y:
+        if i % 3 == 0 and i:
+            ax.axhline(i - 0.5, color='0.85', lw=0.6)
     ax.set_yticks(list(y))
     ax.set_yticklabels([r[0] for r in rows])
     ax.set_xlabel('Known minus unknown on the same task pairs (pp)')
@@ -68,9 +69,10 @@ def reference_touch():
 
 def venn():
     fp = final_predictions()
-    solved = {'baseline': [{i for i, r in fp[(s, 'baseline')].items() if boolean(r['resolved'])} for s in SYSTEMS],
-              'oracle': [{i for i, r in fp[(s, 'oracle')].items() if boolean(r['resolved'])} for s in SYSTEMS],
-              'best_of_k': [{i for i, v in frequencies(ORACLE_POOLS[s]).items() if v > 0} for s in SYSTEMS]}
+    lite = set(task_sets()['lite'])
+    solved = {'baseline': [{i for i, r in fp[(s, 'baseline')].items() if boolean(r['resolved']) and i in lite} for s in SYSTEMS],
+              'oracle': [{i for i, r in fp[(s, 'oracle')].items() if boolean(r['resolved']) and i in lite} for s in SYSTEMS],
+              'best_of_k': [{i for i, v in frequencies(ORACLE_POOLS[s]).items() if v > 0 and i in lite} for s in SYSTEMS]}
     colors = ('#1f5a96', '#c4581f', '#3a8a3a')
     centers = ((-0.55, 0.32), (0.55, 0.32), (0.0, -0.62))
     spots = {(1, 0, 0): (-1.05, 0.62), (0, 1, 0): (1.05, 0.62), (0, 0, 1): (0.0, -1.25), (1, 1, 0): (0.0, 0.75),
@@ -92,7 +94,7 @@ def venn():
         ax.axis('off')
         fig.savefig(OUT / f'rq3_venn_progression_{stem}.pdf', bbox_inches='tight', pad_inches=0.02)
         plt.close(fig)
-        print(f'{stem}: no success on {300 - len(set().union(*sets))} tasks')
+        print(f'{stem}: no success on {len(lite) - len(set().union(*sets))} of the {len(lite)} filtered Lite tasks')
 
 
 if __name__ == '__main__':

@@ -17,14 +17,14 @@ from stats import bootstrap_ci_multinomial, holm, mcnemar, paired  # noqa: E402
 
 SYSTEMS = ('Agentless', 'KGCompass', 'ExpeRepair')
 ORACLE_POOLS = {'Agentless': 'Agentless-best-patch', 'KGCompass': 'KGCompass-best-patch', 'ExpeRepair': 'ExpeRepair-v1.0-best-patch'}
-EVIDENCE_POOLS = {('Agentless', 'KGCompass'): 'Agentless-agentless-kg', ('Agentless', 'ExpeRepair'): 'Agentless-agentless-expe',
-                  ('Agentless', 'UnionContext'): 'Agentless-unionprompt', ('ExpeRepair', 'KGCompass'): 'ExpeRepair-experepair-kg',
-                  ('ExpeRepair', 'Agentless'): 'ExpeRepair-experepair-agentless', ('ExpeRepair', 'UnionContext'): 'ExpeRepair-unionprompt'}
 # The identity views of the paper: 5 main comparisons, then the other Qwen and GLM views.
 VIEWS = [('deepseek', 'lite', 10), ('deepseek', 'lite', 20), ('deepseek', 'verified', 20), ('deepseek', 'non_lite', 20),
          ('qwen', 'lite', 20), ('qwen', 'verified', 20), ('qwen', 'non_lite', 20), ('glm', 'lite', 20), ('glm', 'verified', 20),
          ('glm', 'non_lite', 20)]
 VIEW_NAMES = {'lite': 'Lite', 'verified': 'Verified', 'non_lite': 'non-Lite', 'other232': '232 other Verified'}
+# The full fixed-prompt grid: 3 LLMs, 2 filtered task sets, and 0, 10, or 20 other candidate functions.
+GRID = [(llm, view, m) for llm in ('deepseek', 'qwen', 'glm') for view in ('lite', 'verified') for m in (0, 10, 20)]
+SPLITS = (('lite', 'Lite 181'), ('verified', 'Verified 274'))
 ROWS = candidate()
 
 
@@ -43,8 +43,8 @@ def tested(row):
     return row is not None and row['stage'] == 'tested'
 
 
-def frequencies(name):
-    with open(DATA / 'system/sample_frequencies' / f'{name}.csv', encoding='utf-8-sig') as f:
+def frequencies(name, folder='system/sample_frequencies'):
+    with open(DATA / folder / f'{name}.csv', encoding='utf-8-sig') as f:
         return {r['instance_id']: int(r['resolved_in_samples']) for r in csv.DictReader(f)}
 
 
@@ -57,26 +57,29 @@ def fmt_ci(ci):
 
 
 def tab_candidate_outcomes():
-    print('Table tab-candidate-outcomes: resolved / scored and success rate')
-    cells = [('deepseek', 'lite', m, c) for m in (0, 10, 20) for c in ('unknown', 'known')]
-    cells += [(llm, v, 20, c) for llm in ('qwen', 'glm') for v in ('lite', 'verified') for c in ('unknown', 'known')]
-    cells += [('deepseek', 'verified', 20, c) for c in ('unknown', 'known')]
-    for llm, view, m, cond in cells:
-        values = [outcome(u if cond == 'unknown' else k) for u, k in pairs(llm, view, m).values()]
-        scored = [v for v in values if v is not None]
-        print(f'  {label(llm, view, m):28s} {cond[0].upper()}  {sum(scored)} / {len(scored)}  {100 * sum(scored) / len(scored):.1f}')
+    print('Table tab-candidate-outcomes: resolved, share of all scheduled tasks, and tasks without a score')
+    for llm, view, m in GRID:
+        p = pairs(llm, view, m)
+        cells = []
+        for idx in (0, 1):
+            values = [outcome(v[idx]) for v in p.values()]
+            scored = [v for v in values if v is not None]
+            cells.append(f'{"UK"[idx]} {sum(scored)} ({100 * sum(scored) / len(p):.1f}), unscored {len(p) - len(scored)}')
+        print(f'  {label(llm, view, m):24s} {cells[0]:28s} {cells[1]}')
 
 
 def tab_count_contrasts():
-    print('Table tab-count-contrasts: DeepSeek unknown prompts on Lite, second minus first')
-    runs = {m: {i: outcome(u) for i, (u, _) in pairs('deepseek', 'lite', m).items()} for m in (0, 10, 20)}
-    for a, b in ((0, 10), (0, 20), (10, 20)):
-        r = paired(runs[a], runs[b])
-        print(f'  m={a} vs m={b}: pairs {r["pairs"]}, first only {r["a_only"]}, second only {r["b_only"]}, '
-              f'{r["diff_pp"]:+.1f} {fmt_ci(r["ci_pp"])} p={r["p"]:.3f}')
-    joint = [i for i in runs[0] if all(runs[m].get(i) is not None for m in (0, 10, 20))]
-    print(f'  jointly scored {len(joint)}: resolved {[sum(runs[m][i] for i in joint) for m in (0, 10, 20)]}, '
-          f'union {sum(any(runs[m][i] for m in (0, 10, 20)) for i in joint)}')
+    print('Table tab-count-contrasts: unknown prompts, second candidate count minus first')
+    tests = []
+    for llm in ('deepseek', 'qwen', 'glm'):
+        for view in ('lite', 'verified'):
+            runs = {m: {i: outcome(u) for i, (u, _) in pairs(llm, view, m).items()} for m in (0, 10, 20)}
+            for a, b in ((0, 10), (0, 20), (10, 20)):
+                r = paired(runs[a], runs[b])
+                tests.append(r['p'])
+                print(f'  {label(llm, view)}, m={a} vs m={b}: pairs {r["pairs"]}, first only {r["a_only"]}, second only {r["b_only"]}, '
+                      f'{r["diff_pp"]:+.1f} {fmt_ci(r["ci_pp"])} p={r["p"]:.3f}')
+    print(f'  Holm over the {len(tests)} contrasts: smallest adjusted p {min(holm(tests)):.3f}')
 
 
 def identity(llm, view, m):
@@ -86,20 +89,21 @@ def identity(llm, view, m):
 
 def tab_identity_effects():
     print('Table tab-identity-effects: known minus unknown on complete pairs')
-    first = []
-    second = []
-    # The m=0 comparison has no other candidate functions, so it is reported here and kept out of VIEWS.
-    for llm, view, m in [('deepseek', 'lite', 0)] + VIEWS + [('deepseek', 'other232', 20)]:
+    results = []
+    for llm, view, m in GRID:
         r = identity(llm, view, m)
-        print(f'  {label(llm, view, m):32s} pairs {r["pairs"]} K-only {r["b_only"]} U-only {r["a_only"]} '
+        results.append(r)
+        print(f'  {label(llm, view, m):24s} pairs {r["pairs"]} K-only {r["b_only"]} U-only {r["a_only"]} '
               f'{r["diff_pp"]:+.1f} {fmt_ci(r["ci_pp"])} p={r["p"]:.3f}')
-        (first if (llm == 'deepseek' or (llm, view) == ('qwen', 'lite')) else second).append(r['p'])
-    counts = [paired({i: outcome(u) for i, (u, _) in pairs('deepseek', 'lite', a).items()},
-                     {i: outcome(u) for i, (u, _) in pairs('deepseek', 'lite', b).items()})['p'] for a, b in ((0, 10), (0, 20), (10, 20))]
-    for llm in ('qwen', 'glm'):
-        second.append(identity(llm, 'other232', 20)['p'])
-    print(f'  Holm family 1, {len(first + counts)} tests, smallest adjusted p {min(holm(first + counts)):.3f}')
-    print(f'  Holm family 2, 7 tests, smallest adjusted p {min(holm(second)):.3f}')
+    adjusted = holm([r['p'] for r in results])
+    print(f'  Holm over the {len(results)} naming comparisons: smallest adjusted p {min(adjusted):.3f}')
+    for (llm, view, m), r, a in sorted(zip(GRID, results, adjusted), key=lambda x: x[1]['p'])[:3]:
+        print(f'    {label(llm, view, m)}: raw p {r["p"]:.3f}, adjusted p {a:.3f}')
+    print('  The same comparison on the Verified tasks outside full Lite (not in the Holm family)')
+    for llm in ('deepseek', 'qwen', 'glm'):
+        for m in (0, 10, 20):
+            r = identity(llm, 'non_lite', m)
+            print(f'  {label(llm, "non_lite", m):24s} pairs {r["pairs"]} K-only {r["b_only"]} U-only {r["a_only"]} {r["diff_pp"]:+.1f} p={r["p"]:.3f}')
 
 
 def tab_loop_counts():
@@ -136,9 +140,7 @@ def touch(row):
 
 def tab_reference_success():
     print('Table tab-reference-success: reference touch and success on common pairs, and the decomposition of the effect')
-    for llm, view, m in VIEWS:
-        if view == 'non_lite':
-            continue
+    for llm, view, m in GRID:
         groups = collections.defaultdict(lambda: [0, 0, 0])
         ref = [0, 0, 0, 0, 0]
         complete = 0
@@ -163,7 +165,8 @@ def tab_reference_success():
 
 def tab_discordant_sets():
     print('Table tab-discordant-sets: edit sets of the final patches in pairs whose outcomes differ')
-    for llm, view, m in VIEWS:
+    total = collections.Counter()
+    for llm, view, m in [(llm, view, m) for llm in ('deepseek', 'qwen', 'glm') for view in ('lite', 'non_lite', 'verified') for m in (0, 10, 20)]:
         d = same = every = exact = files = 0
         for u, k in pairs(llm, view, m).values():
             ou, ok = outcome(u), outcome(k)
@@ -177,6 +180,18 @@ def tab_discordant_sets():
                     every += 1
                     exact += k['outside_g'] == '0' and u['outside_g'] == '0'
         print(f'  {label(llm, view, m):32s} pairs {d} same G {same} all G {every} exactly G {exact} same files {files}')
+        if view != 'verified':
+            for scope in ('all', view, llm, f'm={m}'):
+                total[(scope, 'pairs')] += d
+                total[(scope, 'same')] += same
+                total[(scope, 'every')] += every
+                total[(scope, 'exact')] += exact
+                total[(scope, 'files')] += files
+    print('  Pooled over the task-disjoint sets (Lite and Verified outside full Lite)')
+    for scope in ('all', 'lite', 'non_lite', 'deepseek', 'qwen', 'glm', 'm=0', 'm=10', 'm=20'):
+        d = total[(scope, 'pairs')]
+        print(f'    {scope:9s} pairs {d} same G {total[(scope, "same")]} ({100 * total[(scope, "same")] / d:.1f}%) all G {total[(scope, "every")]} '
+              f'exactly G {total[(scope, "exact")]} same files {total[(scope, "files")]}')
 
 
 def tab_candidate_composition():
@@ -276,103 +291,149 @@ def tab_agent():
         print(f'    marked-only successes {len(only)}, of which the unmarked run hit the step limit {limit}')
 
 
-def final_predictions():
+def final_predictions(path='system/final_predictions.csv'):
     out = collections.defaultdict(dict)
-    for r in read('system/final_predictions.csv'):
+    for r in read(path):
         out[(r['system'], r['config'])][r['instance_id']] = r
     return out
 
 
+def _oracle_main(fp, systems):
+    sets = task_sets()
+    for view, name in SPLITS:
+        ids = sets[view]
+        print(f'  {name}')
+        ps = []
+        lines = []
+        for s in systems:
+            line = []
+            for cfg in ('baseline', 'oracle'):
+                rows = [fp[(s, cfg)][i] for i in ids]
+                res = sum(bool(boolean(r['resolved'])) for r in rows)
+                comp = sum(bool(boolean(r['completed'])) for r in rows)
+                line.append(f'{cfg} resolved {res} ({100 * res / len(ids):.1f}), completed {comp} ({100 * comp / len(ids):.1f}), '
+                            f'pass among completed {100 * res / comp:.1f}')
+            r = paired({i: bool(boolean(fp[(s, 'baseline')][i]['resolved'])) for i in ids},
+                       {i: bool(boolean(fp[(s, 'oracle')][i]['resolved'])) for i in ids})
+            ps.append(r['p'])
+            hit = [i for i in ids if fp[(s, 'baseline')][i]['oracle_rank'] and float(fp[(s, 'baseline')][i]['oracle_rank']) < 9999]
+            b = sum(bool(boolean(fp[(s, 'baseline')][i]['resolved'])) for i in hit)
+            o = sum(bool(boolean(fp[(s, 'oracle')][i]['resolved'])) for i in hit)
+            h = paired({i: bool(boolean(fp[(s, 'baseline')][i]['resolved'])) for i in hit},
+                       {i: bool(boolean(fp[(s, 'oracle')][i]['resolved'])) for i in hit})
+            lines.append((s, line, r, f'    span hit {len(hit)}: baseline {b} ({100 * b / len(hit):.1f}), oracle {o} ({100 * o / len(hit):.1f}), '
+                                      f'oracle only {h["b_only"]}, baseline only {h["a_only"]}, p={h["p"]:.3f}'))
+        for (s, line, r, hit), a in zip(lines, holm(ps)):
+            print(f'    {s}: ' + '; '.join(line))
+            print(f'    oracle only {r["b_only"]}, baseline only {r["a_only"]}, {r["diff_pp"]:+.1f} pp, p={r["p"]:.2g}, Holm over the systems {a:.2g}')
+            print(hit)
+
+
 def tab_oracle_main():
-    print('Table tab-oracle-main and tab-baseline-span: final predictions on the 300 Lite tasks')
-    fp = final_predictions()
-    for s in SYSTEMS:
-        for cfg in ('baseline', 'oracle'):
-            rows = list(fp[(s, cfg)].values())
-            res = sum(boolean(r['resolved']) for r in rows)
-            comp = sum(boolean(r['completed']) for r in rows)
-            print(f'  {s} {cfg}: resolved {res} ({100 * res / len(rows):.1f}), completed {100 * comp / len(rows):.1f}, '
-                  f'pass among completed {100 * res / comp:.1f}')
-        hit = [i for i, r in fp[(s, 'baseline')].items() if r['oracle_rank'] and float(r['oracle_rank']) < 9999]
-        b = sum(boolean(fp[(s, 'baseline')][i]['resolved']) for i in hit)
-        o = sum(boolean(fp[(s, 'oracle')][i]['resolved']) for i in hit)
-        print(f'    span hit {len(hit)}: baseline {b} ({100 * b / len(hit):.1f}), oracle {o} ({100 * o / len(hit):.1f})')
+    print('Tables tab-oracle-main and tab-baseline-span: final predictions of the 3 systems with Qwen3-Coder')
+    _oracle_main(final_predictions(), SYSTEMS)
+    print('ExpeRepair under the format-tolerant extraction (data/system/experepair_tolerant, not tabulated in the paper)')
+    _oracle_main(final_predictions('system/experepair_tolerant/final_predictions.csv'), ('ExpeRepair',))
 
 
 def tab_samples():
-    print('Tables tab-selection-summary and tab-success-frequency: 10-sample Oracle pools')
-    lite = set(task_sets()['lite'])
+    print('Tables tab-selection-summary and tab-success-frequency, and Figure fig-frontier-overlap: 10-sample Oracle pools')
+    sets = task_sets()
     fp = final_predictions()
-    for s in SYSTEMS:
-        f = frequencies(ORACLE_POOLS[s])
-        sub = {i: v for i, v in f.items() if i in lite}
-        bins = [sum(v == 0 for v in f.values()), sum(1 <= v <= 4 for v in f.values()), sum(5 <= v <= 9 for v in f.values()), sum(v == 10 for v in f.values())]
-        final = {i: boolean(r['resolved']) for i, r in fp[(s, 'oracle')].items()}
-        missed = sum(1 for i, v in f.items() if v > 0 and not final[i])
-        low = [i for i, v in f.items() if 1 <= v <= 4]
-        print(f'  {s}: 300 expected5 {expected(f, 5):.1f} solved10 {sum(v > 0 for v in f.values())}; '
-              f'181 expected5 {expected(sub, 5):.1f} solved10 {sum(v > 0 for v in sub.values())}')
-        print(f'    bins 0/1-4/5-9/10 {bins}, expected1 {expected(f, 1):.1f}, final {sum(final.values())}, '
-              f'pool success but final failure {missed}, final success on 1-4 tasks {sum(final[i] for i in low)} of {len(low)}')
+    for view, name in SPLITS:
+        ids = sets[view]
+        print(f'  {name}')
+        for s in SYSTEMS:
+            full = frequencies(ORACLE_POOLS[s])
+            f = {i: full.get(i, 0) for i in ids}
+            bins = [sum(v == 0 for v in f.values()), sum(1 <= v <= 4 for v in f.values()), sum(5 <= v <= 9 for v in f.values()), sum(v == 10 for v in f.values())]
+            final = {i: bool(boolean(fp[(s, 'oracle')][i]['resolved'])) for i in ids}
+            missed = sum(1 for i, v in f.items() if v > 0 and not final[i])
+            low = [i for i, v in f.items() if 1 <= v <= 4]
+            print(f'    {s}: expected1 {expected(f, 1):.1f}, expected5 {expected(f, 5):.1f}, solved10 {sum(v > 0 for v in f.values())} '
+                  f'({100 * sum(v > 0 for v in f.values()) / len(ids):.1f}); bins 0/1-4/5-9/10 {bins}; final {sum(final.values())}, '
+                  f'pool success but final failure {missed}, final success on 1-4 tasks {sum(final[i] for i in low)} of {len(low)}')
+        union = {}
+        for cfg in ('baseline', 'oracle'):
+            union[cfg] = {i for i in ids if any(boolean(fp[(s, cfg)][i]['resolved']) for s in SYSTEMS)}
+        union['pool'] = {i for i in ids if any(frequencies(ORACLE_POOLS[s]).get(i, 0) > 0 for s in SYSTEMS)}
+        print(f'    any system: baseline finals {len(union["baseline"])}, oracle finals {len(union["oracle"])}, oracle pools {len(union["pool"])} '
+              f'({100 * len(union["pool"]) / len(ids):.1f}), no pool success {len(ids) - len(union["pool"])}')
+        for cfg, key in (('baseline finals', 'baseline'), ('oracle finals', 'oracle'), ('oracle pools', 'pool')):
+            solved = {}
+            for s in SYSTEMS:
+                if key == 'pool':
+                    f = frequencies(ORACLE_POOLS[s])
+                    solved[s] = {i for i in ids if f.get(i, 0) > 0}
+                else:
+                    solved[s] = {i for i in ids if boolean(fp[(s, key)][i]['resolved'])}
+            a, k, e = (solved[s] for s in SYSTEMS)
+            regions = {'A': a - k - e, 'K': k - a - e, 'E': e - a - k, 'AK': (a & k) - e, 'AE': (a & e) - k, 'KE': (k & e) - a, 'AKE': a & k & e}
+            print(f'      {cfg}: ' + ', '.join(f'{n} {len(v)}' for n, v in regions.items()) + f'; totals A {len(a)} K {len(k)} E {len(e)}')
 
 
-def tab_shared_prompt():
-    print('Shared-prompt Solved@10 counts (not tabulated in the paper)')
-    for r in read('system/shared_prompt.csv'):
-        print(f'  {r["system"]}: native {round(3 * float(r["C_shared_wrapper_native_loc_percent"]))}, '
-              f'oracle {round(3 * float(r["D_shared_wrapper_oracle_loc_percent"]))}, shared builder {round(3 * float(r["E_shared_builder_oracle_shared_wrapper_percent"]))}')
+EVIDENCE = {'Agentless': (('KGCompass', 'Agentless-agentless-kg', 'Agentless-agentless-kg'),
+                          ('ExpeRepair', 'Agentless-agentless-expe', 'Agentless-agentless-expe'),
+                          ('UnionContext', 'Agentless-unionprompt', 'Agentless-agentless-union')),
+            'ExpeRepair': (('KGCompass', 'ExpeRepair-experepair-kg', 'ExpeRepair-experepair-kg'),
+                           ('Agentless', 'ExpeRepair-experepair-agentless', 'ExpeRepair-experepair-agentless'),
+                           ('UnionContext', 'ExpeRepair-unionprompt', 'ExpeRepair-experepair-union'))}
+
+
+def _evidence(interface, folder, pool_folder=None):
+    sets = task_sets()
+    native_all = frequencies(ORACLE_POOLS[interface], pool_folder or folder)
+    pools = {s: frequencies(ORACLE_POOLS[s]) for s in SYSTEMS}
+    for view, name in SPLITS:
+        split = sets[view]
+        print(f'  {name}')
+        rows = []
+        for source, added_name, control_name in EVIDENCE[interface]:
+            added = frequencies(added_name, folder)
+            ids = [i for i in split if i in added]
+            entry = {'source': source, 'ids': ids, 'added': added}
+            for kind, suffix in (('filler', 'exact-filler'), ('wrong', 'irrelevant-hn')):
+                ctrl = frequencies(f'{control_name}-{suffix}', folder)
+                wins = sum(added[i] > 0 and ctrl[i] == 0 for i in ids)
+                losses = sum(added[i] == 0 and ctrl[i] > 0 for i in ids)
+                entry[kind] = (sum(ctrl[i] > 0 for i in ids), wins, losses, mcnemar(wins, losses))
+            rows.append(entry)
+        adj = {kind: holm([e[kind][3] for e in rows]) for kind in ('filler', 'wrong')}
+        for n, e in enumerate(rows):
+            ids, added = e['ids'], e['added']
+            solved = sum(added[i] > 0 for i in ids)
+            native = sum(native_all.get(i, 0) > 0 for i in ids)
+            nw = sum(added[i] > 0 and native_all.get(i, 0) == 0 for i in ids)
+            nl = sum(added[i] == 0 and native_all.get(i, 0) > 0 for i in ids)
+            text = f'    {e["source"]:12s} tasks {len(ids)}: added {solved} ({100 * solved / len(ids):.1f}), native pool {native} ({100 * native / len(ids):.1f}) [gains {nw}, losses {nl}, p={mcnemar(nw, nl):.2g}]'
+            for kind in ('filler', 'wrong'):
+                c, w, l, p = e[kind]
+                text += f'; {kind} {c} ({100 * c / len(ids):.1f}), added only {w}, {kind} only {l}, p={p:.2g}, Holm {adj[kind][n]:.2g}'
+            print(text)
+        union = {i for i in split if any(pools[s].get(i, 0) > 0 for s in SYSTEMS)}
+        reached = set()
+        for e in rows:
+            ids, added = e['ids'], e['added']
+            wins = [i for i in ids if added[i] > 0 and native_all.get(i, 0) == 0]
+            frontier = [i for i in wins if i not in union]
+            reached |= set(frontier)
+            print(f'    reach, {e["source"]}: gains {len(wins)}, of which another native pool resolves {len(wins) - len(frontier)}, '
+                  f'no native pool resolves {len(frontier)}')
+        print(f'    tasks with no success in the 3 native Oracle pools: {len(split) - len(union)}; resolved by at least one added-evidence condition: {len(reached)}')
 
 
 def tab_evidence():
-    print('Table tab-evidence-transfer: Solved@10 of added evidence and its controls')
-    for r in read('system/evidence_controls.csv'):
-        print(f'  {r["wrapper"]} {r["condition"]}: added {float(r["solved_at_k_percent"]):.1f}, filler {float(r["exact_filler_solved_at_k_percent"]):.1f} '
-              f'(Holm p {r["exact_filler_holm_family"]}), wrong {float(r["hard_negative_solved_at_k_percent"]):.1f} '
-              f'(Holm p {r["hard_negative_holm_family"]}), prompt tokens {float(r["mean_prompt_ktokens"]):.2f}k')
-
-    print('Filler and wrong-evidence controls on the 300 Lite tasks and on the 181 screened tasks (Holm over the 6 conditions of each control)')
-    cond_pool = {'agentless_kg': 'Agentless-agentless-kg', 'agentless_expe': 'Agentless-agentless-expe', 'agentless_union': 'Agentless-unionprompt',
-                 'experepair_kg': 'ExpeRepair-experepair-kg', 'experepair_agentless': 'ExpeRepair-experepair-agentless', 'experepair_union': 'ExpeRepair-unionprompt'}
-    ctrl_pool = {'agentless_kg': 'Agentless-agentless-kg', 'agentless_expe': 'Agentless-agentless-expe', 'agentless_union': 'Agentless-agentless-union',
-                 'experepair_kg': 'ExpeRepair-experepair-kg', 'experepair_agentless': 'ExpeRepair-experepair-agentless', 'experepair_union': 'ExpeRepair-experepair-union'}
-    rows = read('system/evidence_controls.csv')
-    screened = set(task_sets()['lite'])
-    for label_, keep in (('300 Lite tasks', None), ('181 screened tasks', screened)):
-        print(f'  {label_}')
-        for kind, suffix in (('filler', 'exact-filler'), ('wrong evidence', 'irrelevant-hn')):
-            stats = []
-            for r in rows:
-                cond = frequencies(cond_pool[r['condition_key']])
-                ctrl = frequencies(ctrl_pool[r['condition_key']] + '-' + suffix)
-                ids = [i for i in cond if keep is None or i in keep]
-                wins = sum(cond[i] > 0 and ctrl[i] == 0 for i in ids)
-                losses = sum(cond[i] == 0 and ctrl[i] > 0 for i in ids)
-                stats.append((r, 100 * sum(cond[i] > 0 for i in ids) / len(ids), 100 * sum(ctrl[i] > 0 for i in ids) / len(ids), wins, losses))
-            adjusted = holm([mcnemar(w, l) for _, _, _, w, l in stats])
-            for (r, c, f, w, l), a in zip(stats, adjusted):
-                print(f'    {kind}, {r["wrapper"]} {r["condition"]}: added {c:.1f}, control {f:.1f}, added-only {w}, control-only {l}, Holm p {a:.2g}')
-    print('Table tab-evidence-reach, with the split-budget and all-sample counts')
-    native = {s: frequencies(ORACLE_POOLS[s]) for s in SYSTEMS}
-    union = {i for s in SYSTEMS for i, v in native[s].items() if v > 0}
-    for s, (x, y) in (('Agentless', ('KGCompass', 'ExpeRepair')), ('ExpeRepair', ('KGCompass', 'Agentless'))):
-        fa, fb, fu = frequencies(EVIDENCE_POOLS[(s, x)]), frequencies(EVIDENCE_POOLS[(s, y)]), frequencies(EVIDENCE_POOLS[(s, 'UnionContext')])
-        split = sum(1 - comb(10 - fa[i], 5) * comb(10 - fb[i], 5) / comb(10, 5) ** 2 for i in fa)
-        print(f'  {s}: expected 5+5 {split:.1f}, observed UnionContext {sum(v > 0 for v in fu.values())}, '
-              f'difference {100 * (split - sum(v > 0 for v in fu.values())) / 300:+.1f} pp')
-        fk = frequencies(EVIDENCE_POOLS[(s, 'KGCompass')])
-        print(f'    KGCompass evidence solved10 {sum(v > 0 for v in fk.values())} all10 {sum(v == 10 for v in fk.values())}; '
-              f'UnionContext solved10 {sum(v > 0 for v in fu.values())} all10 {sum(v == 10 for v in fu.values())}; '
-              f'all10 KG to partial Union {sum(1 for i in fk if fk[i] == 10 and 0 < fu[i] < 10)}, reverse {sum(1 for i in fk if fu[i] == 10 and 0 < fk[i] < 10)}')
-        base = native[s]
-        for ctx in (x, y, 'UnionContext'):
-            f = frequencies(EVIDENCE_POOLS[(s, ctx)])
-            wins = [i for i in f if f[i] > 0 and base[i] == 0]
-            losses = [i for i in f if f[i] == 0 and base[i] > 0]
-            frontier = [i for i in wins if i not in union]
-            print(f'    {ctx}: wins {len(wins)} losses {len(losses)} in native union {len(wins) - len(frontier)} '
-                  f'frontier {len(frontier)} ({100 * len(frontier) / len(wins):.1f}%)')
-    reached = {i for (s, ctx), name in EVIDENCE_POOLS.items() for i, v in frequencies(name).items() if v > 0 and i not in union}
-    print(f'  tasks with no recorded success in the 3 Oracle pools: {300 - len(union)}; reached by any added evidence: {len(reached)}')
+    print('Tables tab-evidence-transfer and tab-evidence-reach: Solved@10 with added evidence, its controls, and the native Oracle pool')
+    print('Each condition is counted on the tasks for which the source evidence exists. Holm adjustment runs over the 3 sources of one interface, control, and task set.')
+    print('Agentless as the receiving interface')
+    _evidence('Agentless', 'system/sample_frequencies')
+    print('ExpeRepair as the receiving interface, original extraction (not tabulated in the paper)')
+    _evidence('ExpeRepair', 'system/sample_frequencies')
+    print('ExpeRepair as the receiving interface, format-tolerant extraction (not tabulated in the paper)')
+    _evidence('ExpeRepair', 'system/experepair_tolerant/sample_frequencies')
+    print('Output formats of the ExpeRepair-interface samples (expe, sr, both, neither, empty; applicable under each extraction)')
+    for r in read('system/experepair_tolerant/format_table.csv'):
+        print(f'    {r["set"]:38s} {r["expe"]}/{r["sr"]}/{r["both"]}/{r["neither"]}/{r["empty"]}  applicable {r["orig_applicable"]} -> {r["tolerant_applicable"]} of {r["samples"]}')
 
 
 def _pair_line(label, u, k):
@@ -477,7 +538,7 @@ TABLES = {'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_c
           'loop-counts': tab_loop_counts, 'stage-transitions': tab_stage_transitions, 'reference-success': tab_reference_success,
           'discordant-sets': tab_discordant_sets, 'candidate-composition': tab_candidate_composition, 'issue-strata': tab_issue_strata,
           'native-candidates': tab_native_candidates, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'samples': tab_samples,
-          'shared-prompt': tab_shared_prompt, 'evidence': tab_evidence, 'robustness': tab_robustness, 'statement-overlap': tab_statement_overlap, 'output-tail': tab_output_tail, 'failure-causes': tab_failure_causes}
+          'evidence': tab_evidence, 'robustness': tab_robustness, 'statement-overlap': tab_statement_overlap, 'output-tail': tab_output_tail, 'failure-causes': tab_failure_causes}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TABLES:
