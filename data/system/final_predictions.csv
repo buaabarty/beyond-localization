@@ -1791,7 +1791,7 @@ django__django-14999,ExpeRepair,baseline,False,False,1
 django__django-15037,ExpeRepair,baseline,True,False,1
 django__django-15103,ExpeRepair,baseline,True,False,1
 django__django-15104,ExpeRepair,baseline,True,True,1
-django__django-15128,ExpeRepair,baseline,False,False,1
+django__django-15128,ExpeRepair,baseline,True,False,1
 django__django-15202,ExpeRepair,baseline,True,False,1
 django__django-15252,ExpeRepair,baseline,True,False,5
 django__django-15277,ExpeRepair,baseline,True,True,2
@@ -1801,7 +1801,7 @@ django__django-15315,ExpeRepair,baseline,False,False,
 django__django-15320,ExpeRepair,baseline,True,False,2
 django__django-15347,ExpeRepair,baseline,False,False,1
 django__django-15375,ExpeRepair,baseline,True,False,1
-django__django-15380,ExpeRepair,baseline,False,False,1
+django__django-15380,ExpeRepair,baseline,True,True,1
 django__django-15388,ExpeRepair,baseline,True,False,2
 django__django-15467,ExpeRepair,baseline,True,True,1
 django__django-15498,ExpeRepair,baseline,True,False,1
@@ -1819,7 +1819,7 @@ django__django-15851,ExpeRepair,baseline,True,True,1
 django__django-15863,ExpeRepair,baseline,True,True,1
 django__django-15916,ExpeRepair,baseline,True,False,1
 django__django-15987,ExpeRepair,baseline,True,False,1
-django__django-16041,ExpeRepair,baseline,False,False,1
+django__django-16041,ExpeRepair,baseline,True,True,1
 django__django-16046,ExpeRepair,baseline,True,True,9999
 django__django-16100,ExpeRepair,baseline,False,False,
 django__django-16116,ExpeRepair,baseline,True,True,1
@@ -1870,7 +1870,7 @@ matplotlib__matplotlib-24177,ExpeRepair,baseline,False,False,
 matplotlib__matplotlib-24334,ExpeRepair,baseline,False,False,
 matplotlib__matplotlib-24570,ExpeRepair,baseline,True,False,3
 matplotlib__matplotlib-24627,ExpeRepair,baseline,False,False,
-matplotlib__matplotlib-24637,ExpeRepair,baseline,False,False,3
+matplotlib__matplotlib-24637,ExpeRepair,baseline,True,True,3
 matplotlib__matplotlib-24870,ExpeRepair,baseline,False,False,
 matplotlib__matplotlib-24970,ExpeRepair,baseline,True,False,1
 matplotlib__matplotlib-25079,ExpeRepair,baseline,True,False,9999
