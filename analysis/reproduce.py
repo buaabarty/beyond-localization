@@ -267,7 +267,7 @@ def tab_native_candidates():
 def tab_agent():
     print('Tables tab-agent-outcomes and tab-agent-effects')
     runs = read('agent/runs.csv')
-    for llm in ('qwen', 'glm'):
+    for llm in ('qwen', 'glm', 'deepseek'):
         by = {c: {r['instance_id']: r for r in runs if r['llm'] == llm and r['condition'] == c} for c in ('unmarked', 'marked')}
         for c, rs in by.items():
             vals = list(rs.values())
@@ -329,25 +329,42 @@ def _oracle_main(fp, systems):
             print(hit)
 
 
-def _single_run():
-    """One temperature-0 patch per task and setting: the 2 pipelines and mini-SWE-agent with Qwen3-Coder."""
+SINGLE_RUN_FILES = {'qwen': ('system/single_run/final_t0.csv', 'system/single_run/evidence_t0.csv'),
+                    'deepseek': ('system/single_run/deepseek_final_t0.csv', 'system/single_run/deepseek_evidence_t0.csv')}
+
+
+def _single_run(llm='qwen'):
+    """One temperature-0 patch per task and setting: the 2 pipelines and mini-SWE-agent with one LLM."""
     out = collections.defaultdict(dict)
-    for r in read('system/single_run/final_t0.csv'):
+    for r in read(SINGLE_RUN_FILES[llm][0]):
         out[(r['system'], r['config'])][r['instance_id']] = (bool(boolean(r['has_patch'])), bool(boolean(r['resolved'])))
     for r in read('agent/runs.csv'):
-        if r['llm'] == 'qwen':
+        if r['llm'] == llm:
             cfg = {'unmarked': 'baseline', 'marked': 'oracle'}[r['condition']]
             out[('mini-SWE-agent', cfg)][r['instance_id']] = (r['submission_kind'] == 'diff', bool(boolean(r['resolved'])))
     return out
 
 
 def tab_oracle_main():
-    print('Tables tab-oracle-main and tab-baseline-span: one temperature-0 patch per task and setting with Qwen3-Coder')
-    run, fp, sets = _single_run(), final_predictions(), task_sets()
-    agent = {r['instance_id']: r for r in read('agent/runs.csv') if r['llm'] == 'qwen' and r['condition'] == 'unmarked'}
+    for llm in ('qwen', 'deepseek'):
+        _tab_oracle_main(llm)
+
+
+def _tab_oracle_main(llm):
+    print(f'Tables tab-oracle-main and tab-baseline-span: one temperature-0 patch per task and setting with {LLM_NAMES[llm]}')
+    run, sets = _single_run(llm), task_sets()
+    agent = {r['instance_id']: r for r in read('agent/runs.csv') if r['llm'] == llm and r['condition'] == 'unmarked'}
     second = collections.defaultdict(dict)
-    for r in read('system/single_run/second_run_oracle.csv'):
-        second[r['system']][r['instance_id']] = bool(boolean(r['resolved']))
+    if llm == 'qwen':
+        fp = final_predictions()
+        rank = {s: {i: r['oracle_rank'] for i, r in fp[(s, 'baseline')].items()} for s in ('Agentless', 'KGCompass')}
+        for r in read('system/single_run/second_run_oracle.csv'):
+            second[r['system']][r['instance_id']] = bool(boolean(r['resolved']))
+    else:
+        rank = collections.defaultdict(dict)
+        for r in read(SINGLE_RUN_FILES[llm][0]):
+            if r['config'] == 'baseline':
+                rank[r['system']][r['instance_id']] = r['baseline_oracle_rank']
     for view, name in SPLITS:
         ids = sets[view]
         print(f'  {name}')
@@ -364,7 +381,7 @@ def tab_oracle_main():
             if s == 'mini-SWE-agent':
                 hit = [i for i in ids if agent[i]['first_target_file_step'] not in ('', 'None')]
             else:
-                hit = [i for i in ids if fp[(s, 'baseline')][i]['oracle_rank'] and float(fp[(s, 'baseline')][i]['oracle_rank']) < 9999]
+                hit = [i for i in ids if rank[s][i] and float(rank[s][i]) < 9999]
             results.append((s, line, paired(base, orac), hit, base, orac))
         for (s, line, r, hit, base, orac), a in zip(results, holm([x[2]['p'] for x in results])):
             print(f'    {s}: ' + '; '.join(line))
@@ -378,10 +395,15 @@ def tab_oracle_main():
 
 
 def tab_evidence_single():
-    print('Table tab-evidence-transfer: one temperature-0 patch per condition, Agentless interface with KGCompass graph evidence')
-    run, sets = _single_run(), task_sets()
+    for llm in ('qwen', 'deepseek'):
+        _tab_evidence_single(llm)
+
+
+def _tab_evidence_single(llm):
+    print(f'Table tab-evidence-transfer: one temperature-0 patch per condition with {LLM_NAMES[llm]}, Agentless interface with KGCompass graph evidence')
+    run, sets = _single_run(llm), task_sets()
     ev = collections.defaultdict(dict)
-    for r in read('system/single_run/evidence_t0.csv'):
+    for r in read(SINGLE_RUN_FILES[llm][1]):
         ev[r['condition']][r['instance_id']] = bool(boolean(r['resolved']))
     for view, name in SPLITS:
         ids = [i for i in sets[view] if i in ev['added_kgcompass']]
