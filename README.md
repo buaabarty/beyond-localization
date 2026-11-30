@@ -28,7 +28,7 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 |---|---|---|
 | Candidate experiment | 181 screened SWE-bench Lite tasks and 274 screened SWE-bench Verified tasks, 0, 10, or 20 other candidate functions, known and unknown prompts | 7,434 response slots from DeepSeek Flash, Qwen3-Coder-30B-A3B-Instruct, and GLM-4.5-Air |
 | Native localizer candidates | The function-level localization output of Agentless with Qwen3-Coder-30B-A3B-Instruct on the 181 Lite tasks, conditions A, B, and C | 543 task-condition cells with Qwen3-Coder-30B-A3B-Instruct |
-| Agent experiment | mini-SWE-agent 2.4.6 on the 413 distinct screened tasks, marked and unmarked task text | 1,652 runs with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air |
+| Agent experiment | mini-SWE-agent 2.4.6 on the 413 distinct screened tasks, marked and unmarked task text, which the paper calls Named and Unnamed | 1,652 runs with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air |
 | System experiments | Agentless, KGCompass, and ExpeRepair on the 413 distinct screened tasks with Qwen3-Coder-30B-A3B-Instruct, final predictions and 10-sample Oracle pools with added evidence | 413 tasks per condition |
 | Robustness checks | Lite 181 tasks: DeepSeek Flash with a 8,192-token output limit (R1), 60 Lite tasks with 4 sampled Qwen3-Coder repeats per prompt (R2), and 3 prompt variants with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air (R3) | 724, 480, and 1,086 responses |
 | Statement overlap | Known and unknown patches that differ in outcome and edit the same developer-modified functions, compared statement by statement | 608 pairs over the 27 identity views |
@@ -69,7 +69,7 @@ Paired comparisons use exact two-sided McNemar tests and percentile 95% task-boo
 | Column | Meaning |
 |---|---|
 | `llm`, `cohort` | `deepseek`, `qwen`, or `glm`; `C1` for the 181 Lite tasks and `C3` for the other 232 Verified tasks |
-| `m`, `condition` | Number of other candidate functions; `known` or `unknown` |
+| `m`, `condition` | Number of other candidate functions; `known` or `unknown`, which the paper calls Named and Unnamed |
 | `finish_reason`, `output_tokens` | Completion reason and, for DeepSeek, output tokens |
 | `stage` | `tested`, `no_patch`, `processing_failure`, `test_timeout`, or `no_response` |
 | `resolved` | Official test outcome, empty when unscored |

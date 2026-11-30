@@ -88,12 +88,12 @@ def identity(llm, view, m):
 
 
 def tab_identity_effects():
-    print('Table tab-identity-effects: known minus unknown on complete pairs')
+    print('Table tab-identity-effects: Named minus Unnamed on complete pairs')
     results = []
     for llm, view, m in GRID:
         r = identity(llm, view, m)
         results.append(r)
-        print(f'  {label(llm, view, m):24s} pairs {r["pairs"]} K-only {r["b_only"]} U-only {r["a_only"]} '
+        print(f'  {label(llm, view, m):24s} pairs {r["pairs"]} Named-only {r["b_only"]} Unnamed-only {r["a_only"]} '
               f'{r["diff_pp"]:+.1f} {fmt_ci(r["ci_pp"])} p={r["p"]:.3f}')
     adjusted = holm([r['p'] for r in results])
     print(f'  Holm over the {len(results)} naming comparisons: smallest adjusted p {min(adjusted):.3f}')
@@ -103,7 +103,7 @@ def tab_identity_effects():
     for llm in ('deepseek', 'qwen', 'glm'):
         for m in (0, 10, 20):
             r = identity(llm, 'non_lite', m)
-            print(f'  {label(llm, "non_lite", m):24s} pairs {r["pairs"]} K-only {r["b_only"]} U-only {r["a_only"]} {r["diff_pp"]:+.1f} p={r["p"]:.3f}')
+            print(f'  {label(llm, "non_lite", m):24s} pairs {r["pairs"]} Named-only {r["b_only"]} Unnamed-only {r["a_only"]} {r["diff_pp"]:+.1f} p={r["p"]:.3f}')
 
 
 def tab_loop_counts():
@@ -130,8 +130,8 @@ def tab_stage_transitions():
                 st['K_U_tested' if tested(u) else 'K_U_untested'] += 1
             if ou and not ok:
                 st['U_K_tested' if tested(k) else 'U_K_untested'] += 1
-        print(f'  {label(llm, view, m):32s} pairs {complete}: K-only {st["K_U_tested"]}/{st["K_U_untested"]}, '
-              f'U-only {st["U_K_tested"]}/{st["U_K_untested"]}  (loser tested/untested)')
+        print(f'  {label(llm, view, m):32s} pairs {complete}: Named-only {st["K_U_tested"]}/{st["K_U_untested"]}, '
+              f'Unnamed-only {st["U_K_tested"]}/{st["U_K_untested"]}  (loser tested/untested)')
 
 
 def touch(row):
@@ -284,7 +284,7 @@ def tab_agent():
             a = {i: value(r, field) for i, r in by['unmarked'].items()}
             b = {i: value(r, field) for i, r in by['marked'].items()}
             r = paired(a, b)
-            print(f'    {field}: pairs {r["pairs"]} M-only {r["b_only"]} U-only {r["a_only"]} {r["diff_pp"]:+.1f} '
+            print(f'    {field}: pairs {r["pairs"]} Named-only {r["b_only"]} Unnamed-only {r["a_only"]} {r["diff_pp"]:+.1f} '
                   f'{fmt_ci(r["ci_pp"])} p={r["p"]:.3f}')
         only = [i for i, r in by['marked'].items() if boolean(r['resolved']) and not boolean(by['unmarked'][i]['resolved'])]
         limit = sum(by['unmarked'][i]['exit_status'] == 'LimitsExceeded' for i in only)
@@ -447,7 +447,7 @@ def _rows(path, **keys):
 
 def tab_robustness():
     print('Robustness checks: bounded DeepSeek output (R1), repeated Qwen sampling (R2), and prompt variants (R3)')
-    print('R1: DeepSeek Lite, max_tokens 8192, known minus unknown')
+    print('R1: DeepSeek Lite, max_tokens 8192, Named minus Unnamed')
     r1 = read('robustness/r1_deepseek_bounded.csv')
     for m in ('10', '20'):
         sub = [r for r in r1 if r['m'] == m]

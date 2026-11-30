@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the data figures of the paper into figures/.
 
-Figure screened-reference-touch plots the known-minus-unknown differences of Table tab-reference-success.
+Figure screened-reference-touch plots the Named-minus-Unnamed differences of Table tab-reference-success.
 Figure frontier-overlap draws the solved-task overlap of the 3 repair systems on the 181 filtered Lite tasks.
 Usage: python analysis/figures.py
 """
@@ -59,7 +59,7 @@ def reference_touch():
             ax.axhline(i - 0.5, color='0.85', lw=0.6)
     ax.set_yticks(list(y))
     ax.set_yticklabels([r[0] for r in rows])
-    ax.set_xlabel('Known minus unknown on the same task pairs (pp)')
+    ax.set_xlabel('Named − Unnamed on the same task pairs (pp)')
     ax.spines[['top', 'right']].set_visible(False)
     ax.legend(frameon=False, loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2)
     fig.tight_layout()
