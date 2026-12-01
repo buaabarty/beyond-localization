@@ -251,8 +251,9 @@ def tab_issue_strata():
 
 def tab_native_candidates():
     print('Table tab-native-candidate-outcomes')
-    for llm, name in (('deepseek', 'native/deepseek_responses.csv'), ('qwen', 'native/responses.csv')):
-        print(f' {LLM_NAMES[llm]}')
+    for split, llm, name in (('Lite', 'deepseek', 'native/deepseek_responses.csv'), ('Lite', 'qwen', 'native/responses.csv'),
+                             ('Verified', 'deepseek', 'native/verified_deepseek_responses.csv'), ('Verified', 'qwen', 'native/verified_responses.csv')):
+        print(f' {LLM_NAMES[llm]}, filtered {split}')
         _native_candidates(read(name))
 
 
