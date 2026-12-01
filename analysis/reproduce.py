@@ -250,27 +250,34 @@ def tab_issue_strata():
 
 
 def tab_native_candidates():
-    print('Tables tab-native-candidate-outcomes and tab-native-candidate-effects')
-    rows = read('native/responses.csv')
+    print('Table tab-native-candidate-outcomes')
+    for llm, name in (('deepseek', 'native/deepseek_responses.csv'), ('qwen', 'native/responses.csv')):
+        print(f' {LLM_NAMES[llm]}')
+        _native_candidates(read(name))
+
+
+def _native_candidates(rows):
     by = collections.defaultdict(dict)
     cover = {}
     for r in rows:
         by[r['condition']][r['instance_id']] = boolean(r['resolved'])
         cover[r['instance_id']] = r['coverage']
+    print('  coverage: ' + ', '.join(f'{k} {v}' for k, v in sorted(collections.Counter(cover.values()).items())))
     for c in 'ABC':
         s = sum(bool(v) for v in by[c].values())
         print(f'  {c}: success {s}, unsuccessful {len(by[c]) - s}, {100 * s / len(by[c]):.1f}%')
     groups = {'Missing G': [i for i, c in cover.items() if c != 'covered'], 'All': list(cover),
               'Covered G': [i for i, c in cover.items() if c == 'covered'], 'Complete miss': [i for i, c in cover.items() if c == 'all_miss'],
               'Partial miss': [i for i, c in cover.items() if c == 'partial_miss']}
+    for c in 'AB':
+        print(f'  {c} resolved on tasks with missing G: {sum(bool(by[c][i]) for i in groups["Missing G"])}')
     for a, b, g in (('A', 'B', 'Missing G'), ('B', 'C', 'All'), ('B', 'C', 'Covered G'), ('B', 'C', 'Missing G'),
                     ('A', 'B', 'Complete miss'), ('A', 'B', 'Partial miss')):
         ids = groups[g]
         r = paired({i: by[a][i] for i in ids}, {i: by[b][i] for i in ids})
         print(f'  {a}/{b} {g}: pairs {r["pairs"]} second only {r["b_only"]} first only {r["a_only"]} '
               f'{r["diff_pp"]:+.1f} {fmt_ci(r["ci_pp"])} p={r["p"]:.3f}')
-    native = read('native/responses.csv')
-    print('  final patches touching G: ' + ', '.join(f'{c} {sum(r["final_gt_any"] == "true" for r in native if r["condition"] == c)}' for c in 'ABC'))
+    print('  final patches touching G: ' + ', '.join(f'{c} {sum(r["final_gt_any"] == "true" for r in rows if r["condition"] == c)}' for c in 'ABC'))
 
 
 def tab_agent():
