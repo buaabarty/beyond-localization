@@ -99,6 +99,15 @@ def tab_identity_effects():
     print(f'  Holm over the {len(results)} naming comparisons: smallest adjusted p {min(adjusted):.3f}')
     for (llm, view, m), r, a in sorted(zip(GRID, results, adjusted), key=lambda x: x[1]['p'])[:3]:
         print(f'    {label(llm, view, m)}: raw p {r["p"]:.3f}, adjusted p {a:.3f}')
+    print('  Naming effect minus DeepSeek\'s on the Lite tasks at m=20 that both LLMs score in both conditions')
+    def effects(llm):
+        return {i: int(bool(outcome(k))) - int(bool(outcome(u))) for i, (u, k) in pairs(llm, 'lite', 20).items()
+                if outcome(u) is not None and outcome(k) is not None}
+    base = effects('deepseek')
+    for llm in ('qwen', 'glm'):
+        e = effects(llm)
+        common = sorted(set(e) & set(base))
+        print(f'  {LLM_NAMES[llm]}: tasks {len(common)}, difference {100 * sum(e[i] - base[i] for i in common) / len(common):+.1f}')
     print('  The same comparison on the Verified tasks outside full Lite (not in the Holm family)')
     for llm in ('deepseek', 'qwen', 'glm'):
         for m in (0, 10, 20):
