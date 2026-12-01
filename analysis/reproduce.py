@@ -200,6 +200,15 @@ def tab_candidate_composition():
     for r in read('candidate/composition.csv'):
         comp[(r['llm'], r['view'], int(r['m']))][r['instance_id']] = r['file_stratum']
     names = {'lite': 'Lite181', 'verified': 'Verified274', 'non_lite': 'Verified_nonoverlap222'}
+    for llm, view, m in GRID:
+        if m == 0:
+            continue
+        usable = [u for u, _ in pairs(llm, view, m).values() if u is not None and u['distractor_touch'] != '']
+        nonempty = [u for u in usable if u['nonempty_patch'] == '1']
+        touched = sum(u['distractor_touch'] == '1' for u in usable)
+        print(f'  {label(llm, view, m):32s} touch {touched}/{len(usable)} ({100 * touched / len(usable):.1f}%) and '
+              f'{touched}/{len(nonempty)} ({100 * touched / len(nonempty):.1f}%)')
+    print('  Mixed-minus-same-file interaction for the settings with recorded candidate files')
     for llm, view, m in VIEWS[:5]:
         p = pairs(llm, view, m)
         usable = [u for u, _ in p.values() if u is not None and u['distractor_touch'] != '']
