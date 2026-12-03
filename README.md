@@ -1,6 +1,6 @@
 # Beyond Localization
 
-Code and data for the paper *From Fault Localization to Context Engineering in Repository-Level Program Repair*
+Code and data for the paper *Beyond Localization: Context Engineering for Repository-Level Program Repair*
 
 Repair systems localize first and then ask an LLM to write the patch.
 This study measures whether naming the functions to modify still helps once their code is already in the prompt.
