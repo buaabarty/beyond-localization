@@ -39,21 +39,21 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 
 | Paper | `reproduce.py` argument | Data |
 |---|---|---|
-| Tables 2 and 11 | `native-candidates` | `data/native/responses.csv`, `data/native/deepseek_responses.csv`, `data/native/verified_responses.csv`, `data/native/verified_deepseek_responses.csv` |
+| Tables 2 and 10 | `native-candidates` | `data/native/responses.csv`, `data/native/deepseek_responses.csv`, `data/native/verified_responses.csv`, `data/native/verified_deepseek_responses.csv` |
 | Table 3 | `union` | `data/context/union_qwen.csv`, `data/context/union_coverage_qwen.csv` |
-| Table 4 | `candidate-outcomes` | `data/candidate/responses.csv` |
-| Tables 5 and 6 | `oracle-main` | `data/system/single_run/`, `data/agent/runs.csv`, `data/system/final_predictions.csv` (localization ranks) |
-| Table 7 | `evidence` | `data/system/single_run/` |
-| Table 8 | `ladder` | `data/context/ladder_deepseek.csv`, `data/context/ladder_qwen.csv`, `data/context/compress_qwen.csv` |
-| Table 9 | `count-contrasts` | `data/candidate/responses.csv` |
-| Table 10 | `candidate-composition` | `data/candidate/responses.csv`, `data/candidate/composition.csv` |
+| Tables 4 and 5 | `oracle-main` | `data/system/single_run/`, `data/agent/runs.csv`, `data/system/final_predictions.csv` (localization ranks) |
+| Table 6 | `evidence` | `data/system/single_run/` |
+| Table 7 | `ladder` | `data/context/ladder_deepseek.csv`, `data/context/ladder_qwen.csv`, `data/context/compress_qwen.csv` |
+| Table 8 | `count-contrasts` | `data/candidate/responses.csv`, `data/context/ladder_deepseek.csv` |
+| Table 9 | `candidate-composition` | `data/candidate/responses.csv`, `data/candidate/composition.csv` |
+| Table 11 | `candidate-outcomes` | `data/candidate/responses.csv` |
 | Table 12 and the Holm families | `identity-effects` | `data/candidate/responses.csv` |
 | Figure 2 | `reference-success`, `figures.py` | `data/candidate/responses.csv` |
 | Table 13 | `issue-strata` | `data/candidate/responses.csv`, `data/tasks.csv` |
 | Table 14 | `agent` | `data/agent/runs.csv` |
 | Table 15 | `order` | `data/context/order_deepseek.csv`, `data/context/order_qwen.csv` |
 | Table 16 | `discordant-sets`, `statement-overlap` | `data/candidate/responses.csv`, `data/candidate/statement_overlap.csv` |
-| Table 17 | `failure-causes` | `data/failure_labels.csv`, `data/failure_sublabels.csv` |
+| Table 17 | `failure-causes` | `data/failure_labels.csv`, `data/failure_sublabels.csv`, `data/candidate/failed_test_counts.csv` |
 | Not in the paper: pruning without protecting the targets, random subsets | `context-extra` | `data/context/prune_deepseek.csv`, `data/context/prune_qwen.csv`, `data/context/random_subsets_qwen.csv` |
 | Robustness runs in Threats to Validity | `robustness` | `data/robustness/` |
 
@@ -99,9 +99,11 @@ The 42 tasks shared by the 2 screened sets reuse their Lite responses in the Ver
 | `known_hits_dev`, `unknown_hits_dev` | Whether the patch of each prompt edits at least 1 statement that the developer patch edits |
 
 `data/candidate/composition.csv` records how many presented candidates share a file with the developer-modified functions.
+`data/candidate/failed_test_counts.csv` counts, for each failed candidate response with an official report, the failing target tests and the failing previously passing tests.
+The DeepSeek rows of `tab-count-contrasts` use the 8,192-token ladder in `data/context/ladder_deepseek.csv`, and the other DeepSeek candidate tables use the responses in `data/candidate/responses.csv`.
 `data/native/` and `data/agent/runs.csv` hold the outcomes of the native-candidate and agent experiments. In `data/native/`, `responses.csv` and `deepseek_responses.csv` cover the 181 filtered Lite tasks with Qwen and with DeepSeek, and `verified_responses.csv` and `verified_deepseek_responses.csv` cover the 274 filtered Verified tasks.
 `data/system/single_run/` holds the system results that the paper reports. The files without a prefix are the Qwen runs, and `deepseek_final_t0.csv` and `deepseek_evidence_t0.csv` are the DeepSeek Flash runs in the same format. The column `baseline_oracle_rank` of `deepseek_final_t0.csv` is the rank of the first developer-changed region in the Baseline localization, and 9999 means that the localization contains none. `final_t0.csv` has one temperature-0 patch per task and setting for Agentless and KGCompass, `evidence_t0.csv` has one temperature-0 patch per task for the Agentless interface with KGCompass graph evidence and its filler and wrong-evidence controls, and `second_run_oracle.csv` has a second temperature-0 run of both Oracle variants. The mini-SWE-agent rows of the system tables come from the Qwen and DeepSeek runs in `data/agent/runs.csv`, where `unmarked` is Baseline and `marked` is Oracle.
-The other files in `data/system/` come from earlier multi-sample runs of Agentless, KGCompass, and ExpeRepair with Qwen3-Coder-30B-A3B-Instruct: final predictions after each pipeline's own patch selection, 10-sample success counts, and added-evidence pools. The paper does not report them. `final_predictions.csv` also supplies the localization rank that defines the subset of Table 8.
+The other files in `data/system/` come from earlier multi-sample runs of Agentless, KGCompass, and ExpeRepair with Qwen3-Coder-30B-A3B-Instruct: final predictions after each pipeline's own patch selection, 10-sample success counts, and added-evidence pools. The paper does not report them. `final_predictions.csv` also supplies the localization rank that defines the subset of Table 5.
 `data/system/experepair_tolerant/` holds ExpeRepair's results under a second, format-tolerant extraction rule, and `format_table.csv` counts the output formats of its samples.
 `data/context/` holds the context variants. Each CSV has one row per task and condition with the official outcome (`resolved`) and whether the final patch edits a developer-modified function (`touch_g`). In the ladder files, `m` or `level` gives the number of other functions, and every shorter list keeps the first functions of the same ranking, while each list size uses its own seeded placement. For DeepSeek, responses of the earlier runs that exceeded 8,192 output tokens were regenerated at that limit (53 at m=0, 67 at m=10, 66 at m=20), and the other rows are reused. `compressed_blocks_*.jsonl` hold the compressed other-function blocks, with the token budget per task. The two compression methods keep the issue and the targets verbatim, which adapts their original setting, and LLMLingua-2 ran on CPU.
 

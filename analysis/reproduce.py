@@ -69,11 +69,16 @@ def tab_candidate_outcomes():
 
 
 def tab_count_contrasts():
-    print('Table tab-count-contrasts: unknown prompts, second candidate count minus first')
+    print('Table tab-count-contrasts: unknown prompts, second candidate count minus first '
+          '(DeepSeek from the 8,192-token ladder in data/context/ladder_deepseek.csv)')
     tests = []
+    ladder, _ = _context('ladder_deepseek.csv')
     for llm in ('deepseek', 'qwen', 'glm'):
         for view in ('lite', 'verified'):
-            runs = {m: {i: outcome(u) for i, (u, _) in pairs(llm, view, m).items()} for m in (0, 10, 20)}
+            if llm == 'deepseek':
+                runs = {m: {i: ladder[str(m)].get(i) for i in pairs(llm, view, m)} for m in (0, 10, 20)}
+            else:
+                runs = {m: {i: outcome(u) for i, (u, _) in pairs(llm, view, m).items()} for m in (0, 10, 20)}
             for a, b in ((0, 10), (0, 20), (10, 20)):
                 r = paired(runs[a], runs[b])
                 tests.append(r['p'])
@@ -487,7 +492,7 @@ def _tab_oracle_main(llm):
             for cfg in ('baseline', 'oracle'):
                 vals = [run[(s, cfg)].get(i, (False, False)) for i in ids]
                 res, sub = sum(v[1] for v in vals), sum(v[0] for v in vals)
-                line.append(f'{cfg} resolved {res} ({100 * res / len(ids):.1f}), patch submitted {100 * sub / len(ids):.1f}, '
+                line.append(f'{cfg} resolved {res} ({100 * res / len(ids):.1f}), patch submitted {sub} ({100 * sub / len(ids):.1f}), '
                             f'resolved among submitted {100 * res / sub:.1f}')
             base = {i: run[(s, 'baseline')].get(i, (False, False))[1] for i in ids}
             orac = {i: run[(s, 'oracle')].get(i, (False, False))[1] for i in ids}
@@ -733,6 +738,23 @@ def tab_failure_causes():
         print(f'  sub-labels of {parent} ({sum(counts.values())}):')
         for (k, by), v in counts.most_common():
             print(f'    {k}: {v} ({100 * v / total:.1f}%), assigned by {by}')
+    by_labeler = collections.Counter(r['labeler'] for r in read('failure_labels.csv') if r['label'] == 'no_output')
+    print(f'  no_output by labeler: {dict(by_labeler)}')
+    sets = task_sets()
+    lite, verified = set(sets[SPLITS[0][0]]), set(sets[SPLITS[1][0]])
+    failed = [r for r in read('candidate/failed_test_counts.csv') if r['m'] == '20' and
+              ((r['llm'] == 'deepseek' and r['instance_id'] in lite | verified) or (r['llm'] == 'qwen' and r['instance_id'] in lite))]
+    broke = sum(int(r['previously_passing_failed']) > 0 for r in failed)
+    print(f'  failed m=20 patches with reports (DeepSeek Lite and Verified, Qwen Lite): {len(failed)}, '
+          f'breaking a previously passing test {broke} ({100 * broke / len(failed):.1f}%)')
+    print('  Patches that miss G at m=0, by cause (413 distinct tasks)')
+    for llm in ('deepseek', 'qwen', 'glm'):
+        for cond in ('unknown', 'known'):
+            rows = [r for r in read('candidate/responses.csv') if r['llm'] == llm and r['m'] == '0' and r['condition'] == cond]
+            miss = [r for r in rows if r['touch_g'] != '1']
+            nopatch = sum(r['nonempty_patch'] != '1' for r in miss)
+            print(f'    {LLM_NAMES[llm]} {cond}: miss {len(miss)}, no patch {nopatch}, '
+                  f'outside only {sum(r["nonempty_patch"] == "1" and r["outside_g"] == "1" and r["touch_g"] == "0" for r in miss)}')
 
 
 TABLES = {'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_count_contrasts, 'identity-effects': tab_identity_effects,
