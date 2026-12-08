@@ -122,9 +122,11 @@ The other files in `data/system/` come from earlier multi-sample runs of Agentle
 | `archives/robustness_runs.tar.gz` | Request, raw response, evaluated patch, and official report of every robustness response |
 | `archives/failure_labels.tar.gz` | Codebook, labeling prompts, and the labeler's raw outputs |
 | `archives/failure_sublabels.tar.gz` | Second-level codebook, pilot, labeling prompts, the labeler's raw outputs of both passes, and the scripts that assign and verify the sub-labels |
+| `archives/context_runs.tar.gz` | Request, raw API response, output text, evaluated patch, and official report of every new context-variant response, grouped by experiment (`merged_localizers`, `ladder`, `ladder_8192_reruns`, `order`, `compression`, `pruning`, `random_subsets`) and LLM, together with the merged candidate lists and the generation and compression scripts |
 
 Response headers and runtime state files are not included.
-In agent trajectories, the cluster account and project names are replaced by `user` and `project`.
+In agent trajectories and in the context-variant scripts, the cluster account and project names are replaced by `user` and `project`.
+In `context_runs.tar.gz`, an empty patch is unresolved without evaluation, so it has no report. The merged-localizer run records its official outcomes in `merged_localizers/qwen/reports/results_summary.jsonl`. The ladder rows with 0, 10, and 20 other functions reuse the candidate responses in `candidate_responses.tar.gz`, except the DeepSeek responses regenerated at 8,192 output tokens.
 
 ## Settings and accounting
 
