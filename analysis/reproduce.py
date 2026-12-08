@@ -259,7 +259,7 @@ def tab_issue_strata():
 
 
 def tab_native_candidates():
-    print('Table tab-native-candidate-outcomes')
+    print('Tables tab-native-coverage (A/B) and tab-native-naming (B/C)')
     for split, llm, name in (('Lite', 'deepseek', 'native/deepseek_responses.csv'), ('Lite', 'qwen', 'native/responses.csv'),
                              ('Verified', 'deepseek', 'native/verified_deepseek_responses.csv'), ('Verified', 'qwen', 'native/verified_responses.csv')):
         print(f' {LLM_NAMES[llm]}, filtered {split}')
@@ -288,6 +288,93 @@ def _native_candidates(rows):
         print(f'  {a}/{b} {g}: pairs {r["pairs"]} second only {r["b_only"]} first only {r["a_only"]} '
               f'{r["diff_pp"]:+.1f} {fmt_ci(r["ci_pp"])} p={r["p"]:.3f}')
     print('  final patches touching G: ' + ', '.join(f'{c} {sum(r["final_gt_any"] == "true" for r in rows if r["condition"] == c)}' for c in 'ABC'))
+
+
+def _context(name):
+    """Map condition to task id to resolved and to target edit, for a file in data/context/."""
+    res, edit = collections.defaultdict(dict), collections.defaultdict(dict)
+    for r in read('context/' + name):
+        c = r.get('m') or r.get('level') or r['condition']
+        c = c[1:] if c.startswith('m') and c[1:].isdigit() else c
+        res[c][r['instance_id']] = boolean(r['resolved'])
+        edit[c][r['instance_id']] = boolean(r.get('touch_g') or r.get('final_gt_any'))
+    return res, edit
+
+
+def _context_table(name, conds, base):
+    res, edit = _context(name)
+    sets = task_sets()
+    for key, title in SPLITS:
+        ids = sets[key]
+        print(f'  {title}')
+        for c in conds:
+            line = (f'    {c:22s} edits G {sum(bool(edit[c].get(i)) for i in ids):3d} '
+                    f'resolved {sum(bool(res[c].get(i)) for i in ids):3d}')
+            if c != base:
+                r = paired({i: res[base].get(i) for i in ids}, {i: res[c].get(i) for i in ids})
+                line += f' | vs {base}: pairs {r["pairs"]} {c} only {r["b_only"]} {base} only {r["a_only"]} {r["diff_pp"]:+.1f} p={r["p"]:.3f}'
+            print(line)
+    return res
+
+
+def tab_union():
+    print('Table tab-union: Qwen with native candidates (A), oracle-completed candidates (B), and merged localizers (D)')
+    cov = collections.defaultdict(collections.Counter)
+    for r in read('context/union_coverage_qwen.csv'):
+        for k in ('agentless', 'kg', 'bm25', 'union'):
+            cov[(r['task_set'], k)][r['coverage_' + k]] += 1
+    for ts in ('lite181', 'verified274'):
+        print(f'  coverage {ts}: ' + '; '.join(f'{k} {dict(cov[(ts, k)])}' for k in ('agentless', 'kg', 'bm25', 'union')))
+    _context_table('union_qwen.csv', ('A', 'B', 'C', 'D'), 'A')
+    res, _ = _context('union_qwen.csv')
+    sets = task_sets()
+    for key, title in SPLITS:
+        r = paired({i: res['B'].get(i) for i in sets[key]}, {i: res['D'].get(i) for i in sets[key]})
+        print(f'  {title} D vs B: pairs {r["pairs"]} D only {r["b_only"]} B only {r["a_only"]} {r["diff_pp"]:+.1f} p={r["p"]:.3f}')
+
+
+def tab_ladder():
+    print('Table tab-ladder: targets plus the first m other functions, Unnamed, 8,192-token output limit')
+    sets = task_sets()
+    for llm in ('deepseek', 'qwen'):
+        print(f' {LLM_NAMES[llm]}')
+        res = _context_table(f'ladder_{llm}.csv', ('20', '15', '10', '5', '0'), '20')
+        for key, title in SPLITS:
+            ids = sets[key]
+            solved = {c: {i for i in ids if res[c].get(i)} for c in ('0', '5', '10', '15', '20')}
+            best = max(len(v) for v in solved.values())
+            print(f'  {title}: best m per task {len(set().union(*solved.values()))}, best single m {best}, '
+                  f'resolved at m=20 and at m=0 {len(solved["20"] & solved["0"])} of {len(solved["20"])}')
+    print(' Qwen, twenty other functions compressed to the length of five (rows of tab-ladder)')
+    _context_table('compress_qwen.csv', ('20', '5', '0', 'longcodezip', 'llmlingua2'), '20')
+    rows = read('context/compress_qwen.csv')
+    for c in ('m0', 'm5', 'm20', 'longcodezip', 'llmlingua2'):
+        for key, title in SPLITS:
+            ids = set(task_sets()[key])
+            toks = [int(r['prompt_tokens']) for r in rows if r['condition'] == c and r['instance_id'] in ids and r['prompt_tokens']]
+            print(f'  {title} {c}: median prompt tokens {statistics.median(toks):.0f}')
+
+
+def tab_order():
+    print('Table tab-order: targets in their original slots, first, or last, with twenty other functions')
+    for llm in ('deepseek', 'qwen'):
+        print(f' {LLM_NAMES[llm]}')
+        _context_table(f'order_{llm}.csv', ('original_m20', 'targets_first', 'targets_last'), 'original_m20')
+
+
+def tab_context_extra():
+    print('Not tabulated in the paper: pruning to five functions without protecting the targets, and random subsets')
+    for llm in ('deepseek', 'qwen'):
+        print(f' {LLM_NAMES[llm]} pruning')
+        _context_table(f'prune_{llm}.csv', ('original_m20', 'bm25_top5', 'llm_select5'), 'original_m20')
+    res, _ = _context('random_subsets_qwen.csv')
+    ids = task_sets()['lite']
+    print(' Qwen random subsets of five other functions, Lite 181')
+    for c in sorted(res):
+        if c == 'original_m20':
+            continue
+        r = paired({i: res['original_m20'].get(i) for i in ids}, {i: res[c].get(i) for i in ids})
+        print(f'  {c}: resolved {sum(bool(res[c].get(i)) for i in ids)} vs m=20 {r["b_only"]}/{r["a_only"]} p={r["p"]:.3f}')
 
 
 def tab_agent():
@@ -651,7 +738,7 @@ def tab_failure_causes():
 TABLES = {'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_count_contrasts, 'identity-effects': tab_identity_effects,
           'loop-counts': tab_loop_counts, 'stage-transitions': tab_stage_transitions, 'reference-success': tab_reference_success,
           'discordant-sets': tab_discordant_sets, 'candidate-composition': tab_candidate_composition, 'issue-strata': tab_issue_strata,
-          'native-candidates': tab_native_candidates, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'evidence': tab_evidence_single,
+          'native-candidates': tab_native_candidates, 'union': tab_union, 'ladder': tab_ladder, 'order': tab_order, 'context-extra': tab_context_extra, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'evidence': tab_evidence_single,
           'earlier-final': tab_earlier_final, 'earlier-samples': tab_samples, 'earlier-evidence': tab_evidence, 'robustness': tab_robustness, 'statement-overlap': tab_statement_overlap, 'output-tail': tab_output_tail, 'failure-causes': tab_failure_causes}
 
 if __name__ == '__main__':

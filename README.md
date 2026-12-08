@@ -30,6 +30,7 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 | Native localizer candidates | The function-level localization output of Agentless on the 181 Lite tasks, conditions A, B, and C, with the same LLM as localizer and generator | 543 task-condition cells with Qwen3-Coder-30B-A3B-Instruct and 543 with DeepSeek Flash |
 | Agent experiment | mini-SWE-agent 2.4.6 on the 413 distinct screened tasks, marked and unmarked task text, which the paper calls Named and Unnamed | 2,478 runs with Qwen3-Coder-30B-A3B-Instruct, GLM-4.5-Air, and DeepSeek Flash |
 | System experiments | Agentless, KGCompass, and mini-SWE-agent on the 413 distinct screened tasks with Qwen3-Coder-30B-A3B-Instruct and with DeepSeek Flash, one temperature-0 patch per task under native and oracle localization, and added graph evidence on the Agentless interface | 413 tasks per condition |
+| Context variants | On the 413 distinct screened tasks, Unnamed prompts, temperature 0, 8,192-token output limit: candidates merged from Agentless, the top 10 KGCompass functions, and the top 10 BM25 functions (Qwen3-Coder); all targets with the first 0, 5, 10, 15, or 20 other functions (DeepSeek Flash and Qwen3-Coder); the targets placed first or last among 20 other functions (both LLMs); the 20 other functions compressed by LongCodeZip (commit 617a30b4) and LLMLingua-2 (llmlingua 0.2.2) to the length of 5 (Qwen3-Coder) | One response per task and condition |
 | Robustness checks | Lite 181 tasks: DeepSeek Flash with a 8,192-token output limit (R1), 60 Lite tasks with 4 sampled Qwen3-Coder repeats per prompt (R2), and 3 prompt variants with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air (R3) | 724, 480, and 1,086 responses |
 | Statement overlap | Known and unknown patches that differ in outcome and edit the same developer-modified functions, compared statement by statement | 608 pairs over the 27 identity views |
 | Failure labels | Failure causes of 257 failed candidate responses, labeled by GPT-6.1 through the Codex CLI with an 8-cause codebook, and sub-labels for the 2 largest causes | 257 labels, 191 sub-labels, and 100 control responses |
@@ -38,18 +39,22 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 
 | Paper | `reproduce.py` argument | Data |
 |---|---|---|
-| Tables 2 and 3 | `native-candidates` | `data/native/responses.csv`, `data/native/deepseek_responses.csv`, `data/native/verified_responses.csv`, `data/native/verified_deepseek_responses.csv` |
+| Tables 2 and 11 | `native-candidates` | `data/native/responses.csv`, `data/native/deepseek_responses.csv`, `data/native/verified_responses.csv`, `data/native/verified_deepseek_responses.csv` |
+| Table 3 | `union` | `data/context/union_qwen.csv`, `data/context/union_coverage_qwen.csv` |
 | Table 4 | `candidate-outcomes` | `data/candidate/responses.csv` |
-| Table 5 | `count-contrasts` | `data/candidate/responses.csv` |
-| Table 6 | `candidate-composition` | `data/candidate/responses.csv`, `data/candidate/composition.csv` |
-| Tables 7 and 8 | `oracle-main` | `data/system/single_run/`, `data/agent/runs.csv`, `data/system/final_predictions.csv` (localization ranks) |
-| Table 9 and the Holm families | `identity-effects` | `data/candidate/responses.csv` |
-| Table 10 and Figure 2 | `reference-success`, `figures.py` | `data/candidate/responses.csv` |
-| Table 11 | `issue-strata` | `data/candidate/responses.csv`, `data/tasks.csv` |
-| Tables 12 and 13 | `agent` | `data/agent/runs.csv` |
-| Table 14 | `evidence` | `data/system/single_run/` |
-| Table 15 | `discordant-sets`, `statement-overlap` | `data/candidate/responses.csv`, `data/candidate/statement_overlap.csv` |
-| Table 16 | `failure-causes` | `data/failure_labels.csv`, `data/failure_sublabels.csv` |
+| Tables 5 and 6 | `oracle-main` | `data/system/single_run/`, `data/agent/runs.csv`, `data/system/final_predictions.csv` (localization ranks) |
+| Table 7 | `evidence` | `data/system/single_run/` |
+| Table 8 | `ladder` | `data/context/ladder_deepseek.csv`, `data/context/ladder_qwen.csv`, `data/context/compress_qwen.csv` |
+| Table 9 | `count-contrasts` | `data/candidate/responses.csv` |
+| Table 10 | `candidate-composition` | `data/candidate/responses.csv`, `data/candidate/composition.csv` |
+| Table 12 and the Holm families | `identity-effects` | `data/candidate/responses.csv` |
+| Figure 2 | `reference-success`, `figures.py` | `data/candidate/responses.csv` |
+| Table 13 | `issue-strata` | `data/candidate/responses.csv`, `data/tasks.csv` |
+| Table 14 | `agent` | `data/agent/runs.csv` |
+| Table 15 | `order` | `data/context/order_deepseek.csv`, `data/context/order_qwen.csv` |
+| Table 16 | `discordant-sets`, `statement-overlap` | `data/candidate/responses.csv`, `data/candidate/statement_overlap.csv` |
+| Table 17 | `failure-causes` | `data/failure_labels.csv`, `data/failure_sublabels.csv` |
+| Not in the paper: pruning without protecting the targets, random subsets | `context-extra` | `data/context/prune_deepseek.csv`, `data/context/prune_qwen.csv`, `data/context/random_subsets_qwen.csv` |
 | Robustness runs in Threats to Validity | `robustness` | `data/robustness/` |
 
 Table 1 lists the experiment settings, and Figures 1 and 3 are illustrations.
@@ -98,6 +103,8 @@ The 42 tasks shared by the 2 screened sets reuse their Lite responses in the Ver
 `data/system/single_run/` holds the system results that the paper reports. The files without a prefix are the Qwen runs, and `deepseek_final_t0.csv` and `deepseek_evidence_t0.csv` are the DeepSeek Flash runs in the same format. The column `baseline_oracle_rank` of `deepseek_final_t0.csv` is the rank of the first developer-changed region in the Baseline localization, and 9999 means that the localization contains none. `final_t0.csv` has one temperature-0 patch per task and setting for Agentless and KGCompass, `evidence_t0.csv` has one temperature-0 patch per task for the Agentless interface with KGCompass graph evidence and its filler and wrong-evidence controls, and `second_run_oracle.csv` has a second temperature-0 run of both Oracle variants. The mini-SWE-agent rows of the system tables come from the Qwen and DeepSeek runs in `data/agent/runs.csv`, where `unmarked` is Baseline and `marked` is Oracle.
 The other files in `data/system/` come from earlier multi-sample runs of Agentless, KGCompass, and ExpeRepair with Qwen3-Coder-30B-A3B-Instruct: final predictions after each pipeline's own patch selection, 10-sample success counts, and added-evidence pools. The paper does not report them. `final_predictions.csv` also supplies the localization rank that defines the subset of Table 8.
 `data/system/experepair_tolerant/` holds ExpeRepair's results under a second, format-tolerant extraction rule, and `format_table.csv` counts the output formats of its samples.
+`data/context/` holds the context variants. Each CSV has one row per task and condition with the official outcome (`resolved`) and whether the final patch edits a developer-modified function (`touch_g`). In the ladder files, `m` or `level` gives the number of other functions, and every shorter list keeps the first functions of the same ranking, while each list size uses its own seeded placement. For DeepSeek, responses of the earlier runs that exceeded 8,192 output tokens were regenerated at that limit (53 at m=0, 67 at m=10, 66 at m=20), and the other rows are reused. `compressed_blocks_*.jsonl` hold the compressed other-function blocks, with the token budget per task. The two compression methods keep the issue and the targets verbatim, which adapts their original setting, and LLMLingua-2 ran on CPU.
+
 `data/earlier_deepseek_v3/` holds earlier runs of the system and native-candidate experiments with DeepSeek-V3 localization on the 300 Lite tasks. The paper does not report them, and `reproduce.py` does not read them.
 `data/failure_labels.csv` holds the failure cause and the labeler's explanation for each labeled response.
 `data/failure_sublabels.csv` holds a sub-label for each of the 191 responses labeled `wrong_mechanism` or `incomplete_fix`. `assigned_by` is `script` when a recorded fact decides the sub-label and `labeler` when GPT-6.1 answers the codebook's yes/no questions, `labeler_answer` is the labeler's answer before the fixed mapping to the reported sub-label, and `evidence_quote` is a verified quote from the response or the patch.
