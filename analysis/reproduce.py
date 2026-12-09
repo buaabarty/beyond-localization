@@ -21,7 +21,7 @@ ORACLE_POOLS = {'Agentless': 'Agentless-best-patch', 'KGCompass': 'KGCompass-bes
 VIEWS = [('deepseek', 'lite', 10), ('deepseek', 'lite', 20), ('deepseek', 'verified', 20), ('deepseek', 'non_lite', 20),
          ('qwen', 'lite', 20), ('qwen', 'verified', 20), ('qwen', 'non_lite', 20), ('glm', 'lite', 20), ('glm', 'verified', 20),
          ('glm', 'non_lite', 20)]
-VIEW_NAMES = {'lite': 'Lite', 'verified': 'Verified', 'non_lite': 'non-Lite', 'other232': '232 other Verified'}
+VIEW_NAMES = {'lite': 'Lite', 'verified': 'Verified', 'non_lite': 'non-Lite', 'other232': '232 other Verified', 'all': 'All distinct 413'}
 # The full fixed-prompt grid: 3 LLMs, 2 filtered task sets, and 0, 10, or 20 other candidate functions.
 GRID = [(llm, view, m) for llm in ('deepseek', 'qwen', 'glm') for view in ('lite', 'verified') for m in (0, 10, 20)]
 SPLITS = (('lite', 'Lite 181'), ('verified', 'Verified 274'))
@@ -74,11 +74,11 @@ def tab_count_contrasts():
     tests = []
     ladder, _ = _context('ladder_deepseek.csv')
     for llm in ('deepseek', 'qwen', 'glm'):
-        for view in ('lite', 'verified'):
+        for view in ('lite', 'verified', 'all'):
             if llm == 'deepseek':
-                runs = {m: {i: ladder[str(m)].get(i) for i in pairs(llm, view, m)} for m in (0, 10, 20)}
+                runs = {m: {i: ladder[str(m)].get(i) for i in view_pairs(llm, view, m)} for m in (0, 10, 20)}
             else:
-                runs = {m: {i: outcome(u) for i, (u, _) in pairs(llm, view, m).items()} for m in (0, 10, 20)}
+                runs = {m: {i: outcome(u) for i, (u, _) in view_pairs(llm, view, m).items()} for m in (0, 10, 20)}
             for a, b in ((0, 10), (0, 20), (10, 20)):
                 r = paired(runs[a], runs[b])
                 tests.append(r['p'])
@@ -87,8 +87,15 @@ def tab_count_contrasts():
     print(f'  Holm over the {len(tests)} contrasts: smallest adjusted p {min(holm(tests)):.3f}')
 
 
+def view_pairs(llm, view, m):
+    """pairs() for one task set, or for all 413 distinct tasks when view is 'all'."""
+    if view == 'all':
+        return {**pairs(llm, 'verified', m), **pairs(llm, 'lite', m)}
+    return pairs(llm, view, m)
+
+
 def identity(llm, view, m):
-    p = pairs(llm, view, m)
+    p = view_pairs(llm, view, m)
     return paired({i: outcome(u) for i, (u, k) in p.items()}, {i: outcome(k) for i, (u, k) in p.items()})
 
 
@@ -104,6 +111,11 @@ def tab_identity_effects():
     print(f'  Holm over the {len(results)} naming comparisons: smallest adjusted p {min(adjusted):.3f}')
     for (llm, view, m), r, a in sorted(zip(GRID, results, adjusted), key=lambda x: x[1]['p'])[:3]:
         print(f'    {label(llm, view, m)}: raw p {r["p"]:.3f}, adjusted p {a:.3f}')
+    print('  All 413 distinct tasks')
+    for llm in ('deepseek', 'qwen', 'glm'):
+        for m in (0, 10, 20):
+            r = identity(llm, 'all', m)
+            print(f'  {LLM_NAMES[llm]} all m={m}: pairs {r["pairs"]} Named-only {r["b_only"]} Unnamed-only {r["a_only"]} {r["diff_pp"]:+.1f}')
     print('  Naming effect minus DeepSeek\'s on the Lite tasks at m=20 that both LLMs score in both conditions')
     def effects(llm):
         return {i: int(bool(outcome(k))) - int(bool(outcome(u))) for i, (u, k) in pairs(llm, 'lite', 20).items()
@@ -306,11 +318,26 @@ def _context(name):
     return res, edit
 
 
-def _context_table(name, conds, base):
-    res, edit = _context(name)
+def _views():
+    """The two filtered task sets and all 413 distinct tasks, where a task in both sets counts once."""
     sets = task_sets()
-    for key, title in SPLITS:
-        ids = sets[key]
+    views = [(sets[key], title) for key, title in SPLITS]
+    return views + [(sorted(set(sets[SPLITS[0][0]]) | set(sets[SPLITS[1][0]])), 'All distinct 413')]
+
+
+def _context_many(*names):
+    res, edit = collections.defaultdict(dict), collections.defaultdict(dict)
+    for name in names:
+        r, e = _context(name)
+        for c in r:
+            res[c].update(r[c])
+            edit[c].update(e[c])
+    return res, edit
+
+
+def _context_table(name, conds, base):
+    res, edit = _context_many(*name) if isinstance(name, tuple) else _context(name)
+    for ids, title in _views():
         print(f'  {title}')
         for c in conds:
             line = (f'    {c:22s} edits G {sum(bool(edit[c].get(i)) for i in ids):3d} '
@@ -332,30 +359,39 @@ def tab_union():
         print(f'  coverage {ts}: ' + '; '.join(f'{k} {dict(cov[(ts, k)])}' for k in ('agentless', 'kg', 'bm25', 'union')))
     _context_table('union_qwen.csv', ('A', 'B', 'C', 'D'), 'A')
     res, _ = _context('union_qwen.csv')
-    sets = task_sets()
-    for key, title in SPLITS:
-        r = paired({i: res['B'].get(i) for i in sets[key]}, {i: res['D'].get(i) for i in sets[key]})
+    for ids, title in _views():
+        r = paired({i: res['B'].get(i) for i in ids}, {i: res['D'].get(i) for i in ids})
         print(f'  {title} D vs B: pairs {r["pairs"]} D only {r["b_only"]} B only {r["a_only"]} {r["diff_pp"]:+.1f} p={r["p"]:.3f}')
 
 
 def tab_ladder():
     print('Table tab-ladder: targets plus the first m other functions, Unnamed, 8,192-token output limit')
-    sets = task_sets()
+    sizes = ('0', '5', '10', '15', '20', '50')
     for llm in ('deepseek', 'qwen'):
-        print(f' {LLM_NAMES[llm]}')
-        res = _context_table(f'ladder_{llm}.csv', ('20', '15', '10', '5', '0'), '20')
-        for key, title in SPLITS:
-            ids = sets[key]
-            solved = {c: {i for i in ids if res[c].get(i)} for c in ('0', '5', '10', '15', '20')}
+        print(f' {LLM_NAMES[llm]} (m=50 from ladder50_{llm}.csv)')
+        res = _context_table((f'ladder_{llm}.csv', f'ladder50_{llm}.csv'), ('50', '20', '15', '10', '5', '0'), '20')
+        for ids, title in _views():
+            solved = {c: {i for i in ids if res[c].get(i)} for c in sizes}
             best = max(len(v) for v in solved.values())
-            print(f'  {title}: best m per task {len(set().union(*solved.values()))}, best single m {best}, '
+            print(f'  {title}: best m per task {len(set().union(*solved.values()))} (without m=50 '
+                  f'{len(set().union(*(solved[c] for c in sizes[:-1])))}), best single m {best}, '
                   f'resolved at m=20 and at m=0 {len(solved["20"] & solved["0"])} of {len(solved["20"])}')
-    print(' Qwen, twenty other functions compressed to the length of five (rows of tab-ladder)')
-    _context_table('compress_qwen.csv', ('20', '5', '0', 'longcodezip', 'llmlingua2'), '20')
-    rows = read('context/compress_qwen.csv')
-    for c in ('m0', 'm5', 'm20', 'longcodezip', 'llmlingua2'):
-        for key, title in SPLITS:
-            ids = set(task_sets()[key])
+    both = {llm: _context_many(f'ladder_{llm}.csv', f'ladder50_{llm}.csv')[0] for llm in ('deepseek', 'qwen')}
+    ids = _views()[2][0]
+    def prefer(llm, i):
+        r0, r20 = bool(both[llm]['0'].get(i)), bool(both[llm]['20'].get(i))
+        return 'targets alone' if r0 and not r20 else 'twenty' if r20 and not r0 else None
+    for side in ('targets alone', 'twenty'):
+        shared = [i for i in ids if prefer('deepseek', i) == prefer('qwen', i) == side]
+        print(f'  both LLMs resolve only with {side} (m=0 vs m=20): {len(shared)} {shared}')
+    print(' Qwen, other functions compressed to the length of five (rows of tab-ladder), against m=20 and m=50')
+    names = ('compress_qwen.csv', 'compress50_qwen.csv', 'ladder50_qwen.csv')
+    _context_table(names, ('20', 'longcodezip', 'llmlingua2', 'longcodezip_50', 'llmlingua2_50'), '20')
+    _context_table(names, ('50', 'longcodezip_50', 'llmlingua2_50'), '50')
+    rows = read('context/compress_qwen.csv') + read('context/compress50_qwen.csv') + read('context/ladder50_qwen.csv')
+    for c in ('m0', 'm5', 'm20', 'm50', 'longcodezip', 'llmlingua2', 'longcodezip_50', 'llmlingua2_50'):
+        for ids, title in _views():
+            ids = set(ids)
             toks = [int(r['prompt_tokens']) for r in rows if r['condition'] == c and r['instance_id'] in ids and r['prompt_tokens']]
             print(f'  {title} {c}: median prompt tokens {statistics.median(toks):.0f}')
 
