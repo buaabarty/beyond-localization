@@ -370,6 +370,8 @@ def tab_ladder():
     for llm in ('deepseek', 'qwen'):
         print(f' {LLM_NAMES[llm]} (m=50 from ladder50_{llm}.csv)')
         res = _context_table((f'ladder_{llm}.csv', f'ladder50_{llm}.csv'), ('50', '20', '15', '10', '5', '0'), '20')
+        print('  tab-added-functions: against the targets alone')
+        _context_table((f'ladder_{llm}.csv', f'ladder50_{llm}.csv'), ('0', '20', '50'), '0')
         for ids, title in _views():
             solved = {c: {i for i in ids if res[c].get(i)} for c in sizes}
             best = max(len(v) for v in solved.values())
