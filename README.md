@@ -42,8 +42,8 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 | Tables 2 and 11 | `native-candidates` | `data/native/responses.csv`, `data/native/deepseek_responses.csv`, `data/native/verified_responses.csv`, `data/native/verified_deepseek_responses.csv` |
 | Table 3 | `union` | `data/context/union_qwen.csv`, `data/context/union_coverage_qwen.csv` |
 | Tables 4 and 10 | `ladder` | `data/context/ladder_deepseek.csv`, `data/context/ladder_qwen.csv`, `data/context/ladder50_deepseek.csv`, `data/context/ladder50_qwen.csv`, `data/context/compress_qwen.csv`, `data/context/compress50_qwen.csv`, `data/context/compress_deepseek.csv` |
-| Table 5 | `count-contrasts` | `data/candidate/responses.csv`, `data/context/ladder_deepseek.csv` |
-| Table 6 | `candidate-composition` | `data/candidate/responses.csv`, `data/candidate/composition.csv` |
+| Table 5 | `candidate-composition` | `data/candidate/responses.csv`, `data/candidate/composition.csv` |
+| Table 6 | `count-contrasts` | `data/candidate/responses.csv`, `data/context/ladder_deepseek.csv` |
 | Tables 7 and 8 | `oracle-main` | `data/system/single_run/`, `data/agent/runs.csv`, `data/system/final_predictions.csv` (localization ranks) |
 | Table 9 | `evidence` | `data/system/single_run/` |
 | Table 12 | `candidate-outcomes` | `data/candidate/responses.csv` |

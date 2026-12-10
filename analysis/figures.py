@@ -17,7 +17,7 @@ from matplotlib.patches import Circle  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import boolean, outcome, task_sets  # noqa: E402
-from reproduce import GRID, ORACLE_POOLS, SYSTEMS, final_predictions, frequencies, label, pairs  # noqa: E402
+from reproduce import GRID, LLM_NAMES, ORACLE_POOLS, SYSTEMS, final_predictions, frequencies, pairs  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / 'figures'
 
@@ -26,7 +26,7 @@ def use_body_font():
     """Use Linux Libertine, the body font of the ACM template, when it is installed."""
     extra = os.environ.get('PAPER_FONT_DIR')  # for example the libertine folder of a TeX installation
     for path in font_manager.findSystemFonts() + (font_manager.findSystemFonts(fontpaths=[extra]) if extra else []):
-        if 'LinLibertine' in path:
+        if 'LinLibertine' in path or 'LinBiolinum' in path:
             font_manager.fontManager.addfont(path)
     if any('Linux Libertine' in f.name for f in font_manager.fontManager.ttflist):
         plt.rcParams.update({'font.family': 'Linux Libertine O', 'mathtext.fontset': 'custom',
@@ -46,23 +46,36 @@ def reference_touch():
             tk += k['touch_g'] == '1'
             su += outcome(u)
             sk += outcome(k)
-        name = label(llm, view) + f', $m$={m}'
-        rows.append((name, 100 * (tk - tu) / n, 100 * (sk - su) / n))
-    rows.reverse()
-    fig, ax = plt.subplots(figsize=(6.0, 5.4))
-    y = range(len(rows))
-    ax.axvline(0, color='0.6', lw=0.8)
-    ax.scatter([r[1] for r in rows], [i + 0.12 for i in y], marker='o', color='#1f5a96', label='Reference touch', zorder=3)
-    ax.scatter([r[2] for r in rows], [i - 0.12 for i in y], marker='s', color='#c4581f', label='Success', zorder=3)
-    for i in y:
-        if i % 3 == 0 and i:
-            ax.axhline(i - 0.5, color='0.85', lw=0.6)
-    ax.set_yticks(list(y))
-    ax.set_yticklabels([r[0] for r in rows])
-    ax.set_xlabel('Named − Unnamed on the same task pairs (pp)')
-    ax.spines[['top', 'right']].set_visible(False)
-    ax.legend(frameon=False, loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2)
-    fig.tight_layout()
+        rows.append((llm, view, m, 100 * (tk - tu) / n, 100 * (sk - su) / n))
+    bio = 'Linux Biolinum O'
+    font = {'fontfamily': bio} if any(x.name == bio for x in font_manager.fontManager.ttflist) else {}
+    fig, axes = plt.subplots(1, 2, figsize=(5.53, 3.05), sharex=True, sharey=True)
+    ypos = {(llm, m): -(4 * i + j) * 0.9 - (0.15 * i) for i, llm in enumerate(('deepseek', 'qwen', 'glm')) for j, m in enumerate((0, 10, 20))}
+    for ax, (view, title) in zip(axes, (('lite', 'Lite'), ('verified', 'Verified'))):
+        ax.axvline(0, color='black', lw=0.8, zorder=1)
+        part = [r for r in rows if r[1] == view]
+        for llm, _, m, edit, res in part:
+            ax.plot([edit, res], [ypos[(llm, m)]] * 2, color='0.75', lw=0.9, zorder=2)
+        ax.scatter([r[3] for r in part], [ypos[(r[0], r[2])] for r in part], marker='o', s=30, color='#173f6b', label='Target-edit rate', zorder=3)
+        ax.scatter([r[4] for r in part], [ypos[(r[0], r[2])] for r in part], marker='s', s=24, color='#c4581f', label='Resolution rate', zorder=3)
+        ax.set_title(title, fontsize=9.5, fontweight='bold', **font)
+        ax.set_xlim(-4, 16)
+        ax.set_xticks(range(-4, 17, 4))
+        ax.set_yticks([])
+        ax.spines[['top', 'right', 'left']].set_visible(False)
+        for x in ax.get_xticklabels():
+            x.set(fontsize=8, **font)
+    left = axes[0].get_yaxis_transform()
+    for (llm, m), y in ypos.items():
+        axes[0].text(-0.04, y, str(m), transform=left, ha='center', va='center', fontsize=8, **font)
+        if m == 10:
+            axes[0].text(-0.33, y, LLM_NAMES[llm], transform=left, ha='left', va='center', fontsize=9, **font)
+    axes[0].text(-0.33, 1.045, 'LLM', transform=axes[0].transAxes, fontsize=9.5, fontweight='bold', **font)
+    axes[0].text(-0.04, 1.045, 'm', transform=axes[0].transAxes, ha='center', fontsize=9.5, fontweight='bold', fontstyle='italic', **font)
+    handles, names = axes[0].get_legend_handles_labels()
+    fig.legend(handles, names, frameon=False, loc='upper center', ncol=2, bbox_to_anchor=(0.55, 1.02), prop={'size': 9, **({'family': bio} if font else {})})
+    fig.text(0.56, 0.01, 'Named minus Unnamed (percentage points)', ha='center', fontsize=9, **font)
+    fig.subplots_adjust(left=0.14, right=0.985, top=0.83, bottom=0.15, wspace=0.11)
     fig.savefig(OUT / 'screened-reference-touch.pdf')
     plt.close(fig)
 
