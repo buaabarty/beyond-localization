@@ -390,6 +390,10 @@ def tab_ladder():
     names = ('compress_qwen.csv', 'compress50_qwen.csv', 'ladder50_qwen.csv')
     _context_table(names, ('20', 'longcodezip', 'llmlingua2', 'longcodezip_50', 'llmlingua2_50'), '20')
     _context_table(names, ('50', 'longcodezip_50', 'llmlingua2_50'), '50')
+    print(' DeepSeek, the same compressed prompts (rows of tab-ladder), against m=20 and m=50')
+    names = ('compress_deepseek.csv', 'ladder_deepseek.csv', 'ladder50_deepseek.csv')
+    _context_table(names, ('20', 'longcodezip_20', 'llmlingua2_20'), '20')
+    _context_table(names, ('50', 'longcodezip_50', 'llmlingua2_50'), '50')
     rows = read('context/compress_qwen.csv') + read('context/compress50_qwen.csv') + read('context/ladder50_qwen.csv')
     for c in ('m0', 'm5', 'm20', 'm50', 'longcodezip', 'llmlingua2', 'longcodezip_50', 'llmlingua2_50'):
         for ids, title in _views():
