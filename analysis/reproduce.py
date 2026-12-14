@@ -394,6 +394,16 @@ def tab_ladder():
     names = ('compress_deepseek.csv', 'ladder_deepseek.csv', 'ladder50_deepseek.csv')
     _context_table(names, ('20', 'longcodezip_20', 'llmlingua2_20'), '20')
     _context_table(names, ('50', 'longcodezip_50', 'llmlingua2_50'), '50')
+    print(' GLM, all context variants from context_glm.csv (m=0, 10, 20 are the Unnamed rows of data/candidate)')
+    res = _context_table('context_glm.csv', ('50', '20', '15', '10', '5', '0'), '20')
+    print('  tab-added-functions: against the targets alone')
+    _context_table('context_glm.csv', ('0', '20', '50'), '0')
+    for ids, title in _views():
+        solved = {c: {i for i in ids if res[c].get(i)} for c in sizes}
+        print(f'  {title}: best m per task without m=50 {len(set().union(*(solved[c] for c in sizes[:-1])))}, '
+              f'best single m {max(len(v) for v in solved.values())}')
+    _context_table('context_glm.csv', ('20', 'longcodezip_20', 'llmlingua2_20', 'longcodezip_50', 'llmlingua2_50'), '20')
+    _context_table('context_glm.csv', ('50', 'longcodezip_50', 'llmlingua2_50'), '50')
     rows = read('context/compress_qwen.csv') + read('context/compress50_qwen.csv') + read('context/ladder50_qwen.csv')
     for c in ('m0', 'm5', 'm20', 'm50', 'longcodezip', 'llmlingua2', 'longcodezip_50', 'llmlingua2_50'):
         for ids, title in _views():
@@ -407,6 +417,8 @@ def tab_order():
     for llm in ('deepseek', 'qwen'):
         print(f' {LLM_NAMES[llm]}')
         _context_table(f'order_{llm}.csv', ('original_m20', 'targets_first', 'targets_last'), 'original_m20')
+    print(' GLM')
+    _context_table('context_glm.csv', ('20', 'targets_first', 'targets_last'), '20')
 
 
 def tab_context_extra():
