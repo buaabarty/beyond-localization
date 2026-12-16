@@ -524,7 +524,7 @@ def tab_oracle_main():
 
 def _tab_oracle_main(llm):
     print(f'Tables tab-oracle-main and tab-baseline-span: one temperature-0 patch per task and setting with {LLM_NAMES[llm]}')
-    run, sets = _single_run(llm), task_sets()
+    run = _single_run(llm)
     agent = {r['instance_id']: r for r in read('agent/runs.csv') if r['llm'] == llm and r['condition'] == 'unmarked'}
     second = collections.defaultdict(dict)
     if llm == 'qwen':
@@ -537,8 +537,7 @@ def _tab_oracle_main(llm):
         for r in read(SINGLE_RUN_FILES[llm][0]):
             if r['config'] == 'baseline':
                 rank[r['system']][r['instance_id']] = r['baseline_oracle_rank']
-    for view, name in SPLITS:
-        ids = sets[view]
+    for ids, name in _views():
         print(f'  {name}')
         results = []
         for s in ('Agentless', 'KGCompass', 'mini-SWE-agent'):
@@ -561,6 +560,10 @@ def _tab_oracle_main(llm):
             b, o = sum(base[i] for i in hit), sum(orac[i] for i in hit)
             print(f'    Baseline run reaches the developer-changed code on {len(hit)}: baseline {b} ({100 * b / len(hit):.1f}), '
                   f'oracle {o} ({100 * o / len(hit):.1f})')
+            hit_set = set(hit)
+            miss = [i for i in ids if i not in hit_set]
+            b, o = sum(base[i] for i in miss), sum(orac[i] for i in miss)
+            print(f'    Baseline run does not reach it on {len(miss)}: baseline {b}, oracle {o}')
             if s in second:
                 again = sum(second[s].get(i, False) for i in ids)
                 print(f'    second temperature-0 Oracle run resolves {again} (first run {sum(orac.values())}, gain over baseline {sum(orac.values()) - sum(base.values())})')
