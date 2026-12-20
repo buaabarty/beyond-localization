@@ -33,7 +33,7 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 | Context variants | On the 413 distinct screened tasks, Unnamed prompts, temperature 0, 8,192-token output limit: candidates merged from Agentless, the top 10 KGCompass functions, and the top 10 BM25 functions (Qwen3-Coder); all targets with the first 0, 5, 10, 15, 20, or 50 other functions (DeepSeek Flash and Qwen3-Coder); the targets placed first or last among 20 other functions (both LLMs); the 20 or 50 other functions compressed by LongCodeZip (commit 617a30b4) and LLMLingua-2 (llmlingua 0.2.2) to the length of 5 (both LLMs, same prompts). Qwen3-Coder uses a 131,072-token context window for the lists built from 50 functions | One response per task and condition |
 | Robustness checks | Lite 181 tasks: DeepSeek Flash with a 8,192-token output limit (R1), 60 Lite tasks with 4 sampled Qwen3-Coder repeats per prompt (R2), and 3 prompt variants with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air (R3) | 724, 480, and 1,086 responses |
 | Statement overlap | Known and unknown patches that differ in outcome and edit the same developer-modified functions, compared statement by statement | 608 pairs over the 27 identity views |
-| Failure labels | Failure causes of 257 failed candidate responses, labeled by GPT-6.1 through the Codex CLI with an 8-cause codebook, and sub-labels for the 2 largest causes | 257 labels, 191 sub-labels, and 100 control responses |
+| Failure labels | Failure causes of 257 failed candidate responses, labeled by GPT-6.1 (`gpt-6.1-sol`, high reasoning effort) through the Codex CLI with an 8-cause codebook, and sub-labels for the 2 largest causes | 257 labels, 191 sub-labels, and 100 control responses |
 
 ## Paper tables and figures
 
