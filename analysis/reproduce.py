@@ -366,18 +366,14 @@ def tab_union():
 
 def tab_ladder():
     print('Table tab-ladder: targets plus the first m other functions, Unnamed, 8,192-token output limit')
-    sizes = ('0', '5', '10', '15', '20', '50')
     for llm in ('deepseek', 'qwen'):
         print(f' {LLM_NAMES[llm]} (m=50 from ladder50_{llm}.csv)')
         res = _context_table((f'ladder_{llm}.csv', f'ladder50_{llm}.csv'), ('50', '20', '15', '10', '5', '0'), '20')
         print('  tab-added-functions: against the targets alone')
         _context_table((f'ladder_{llm}.csv', f'ladder50_{llm}.csv'), ('0', '20', '50'), '0')
         for ids, title in _views():
-            solved = {c: {i for i in ids if res[c].get(i)} for c in sizes}
-            best = max(len(v) for v in solved.values())
-            print(f'  {title}: best m per task {len(set().union(*solved.values()))} (without m=50 '
-                  f'{len(set().union(*(solved[c] for c in sizes[:-1])))}), best single m {best}, '
-                  f'resolved at m=20 and at m=0 {len(solved["20"] & solved["0"])} of {len(solved["20"])}')
+            solved = {c: {i for i in ids if res[c].get(i)} for c in ('0', '20')}
+            print(f'  {title}: resolved at m=20 and at m=0 {len(solved["20"] & solved["0"])} of {len(solved["20"])}')
     both = {llm: _context_many(f'ladder_{llm}.csv', f'ladder50_{llm}.csv')[0] for llm in ('deepseek', 'qwen')}
     ids = _views()[2][0]
     def prefer(llm, i):
@@ -399,9 +395,8 @@ def tab_ladder():
     print('  tab-added-functions: against the targets alone')
     _context_table('context_glm.csv', ('0', '20', '50'), '0')
     for ids, title in _views():
-        solved = {c: {i for i in ids if res[c].get(i)} for c in sizes}
-        print(f'  {title}: best m per task without m=50 {len(set().union(*(solved[c] for c in sizes[:-1])))}, '
-              f'best single m {max(len(v) for v in solved.values())}')
+        solved = {c: {i for i in ids if res[c].get(i)} for c in ('0', '20')}
+        print(f'  {title}: resolved at m=20 and at m=0 {len(solved["20"] & solved["0"])} of {len(solved["20"])}')
     _context_table('context_glm.csv', ('20', 'longcodezip_20', 'llmlingua2_20', 'longcodezip_50', 'llmlingua2_50'), '20')
     _context_table('context_glm.csv', ('50', 'longcodezip_50', 'llmlingua2_50'), '50')
     rows = read('context/compress_qwen.csv') + read('context/compress50_qwen.csv') + read('context/ladder50_qwen.csv')
@@ -419,6 +414,27 @@ def tab_order():
         _context_table(f'order_{llm}.csv', ('original_m20', 'targets_first', 'targets_last'), 'original_m20')
     print(' GLM')
     _context_table('context_glm.csv', ('20', 'targets_first', 'targets_last'), '20')
+
+
+def tab_pilot(n=100, samples=2000, threshold=3.0, seed=20261024):
+    print(f'Take-aways: {samples} random samples of {n} of the 413 distinct tasks, share of samples in which the list '
+          f'lowers the resolution rate against the targets alone by at least {threshold:g} percentage points')
+    import random
+    files = {'deepseek': ('ladder_deepseek.csv', 'ladder50_deepseek.csv'), 'qwen': ('ladder_qwen.csv', 'ladder50_qwen.csv'),
+             'glm': ('context_glm.csv',)}
+    ids = _views()[2][0]
+    for m in ('20', '50'):
+        line = []
+        for llm in ('deepseek', 'qwen', 'glm'):
+            res = _context_many(*files[llm])[0]
+            rng = random.Random(seed)
+            hits = 0
+            for _ in range(samples):
+                s = rng.sample(ids, n)
+                diff = 100 * sum(bool(res[m].get(i)) - bool(res['0'].get(i)) for i in s) / n
+                hits += diff <= -threshold
+            line.append(f'{LLM_NAMES[llm]} {100 * hits / samples:.0f}%')
+        print(f'  m=0 -> m={m}: ' + ', '.join(line))
 
 
 def tab_context_extra():
@@ -817,7 +833,7 @@ def tab_failure_causes():
 TABLES = {'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_count_contrasts, 'identity-effects': tab_identity_effects,
           'loop-counts': tab_loop_counts, 'stage-transitions': tab_stage_transitions, 'reference-success': tab_reference_success,
           'discordant-sets': tab_discordant_sets, 'candidate-composition': tab_candidate_composition, 'issue-strata': tab_issue_strata,
-          'native-candidates': tab_native_candidates, 'union': tab_union, 'ladder': tab_ladder, 'order': tab_order, 'context-extra': tab_context_extra, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'evidence': tab_evidence_single,
+          'native-candidates': tab_native_candidates, 'union': tab_union, 'ladder': tab_ladder, 'order': tab_order, 'pilot': tab_pilot, 'context-extra': tab_context_extra, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'evidence': tab_evidence_single,
           'earlier-final': tab_earlier_final, 'earlier-samples': tab_samples, 'earlier-evidence': tab_evidence, 'robustness': tab_robustness, 'statement-overlap': tab_statement_overlap, 'output-tail': tab_output_tail, 'failure-causes': tab_failure_causes}
 
 if __name__ == '__main__':

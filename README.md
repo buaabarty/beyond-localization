@@ -54,6 +54,7 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 | Table 16 | `order` | `data/context/order_deepseek.csv`, `data/context/order_qwen.csv`, `data/context/context_glm.csv` |
 | Table 17 | `discordant-sets`, `statement-overlap` | `data/candidate/responses.csv`, `data/candidate/statement_overlap.csv` |
 | Table 18 | `failure-causes` | `data/failure_labels.csv`, `data/failure_sublabels.csv`, `data/candidate/failed_test_counts.csv` |
+| Pilot samples in the Take-aways | `pilot` | `data/context/ladder_deepseek.csv`, `data/context/ladder_qwen.csv`, `data/context/ladder50_deepseek.csv`, `data/context/ladder50_qwen.csv`, `data/context/context_glm.csv` |
 | Not in the paper: pruning without protecting the targets, random subsets | `context-extra` | `data/context/prune_deepseek.csv`, `data/context/prune_qwen.csv`, `data/context/random_subsets_qwen.csv` |
 | Robustness runs in Threats to Validity | `robustness` | `data/robustness/` |
 
