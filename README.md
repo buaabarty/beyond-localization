@@ -45,6 +45,7 @@ Clone with Git LFS installed, or run `git lfs pull` after cloning, to fetch them
 | Robustness checks | Lite 181 tasks: DeepSeek Flash with a 8,192-token output limit (R1), 60 Lite tasks with 4 sampled Qwen3-Coder repeats per prompt (R2), and 3 prompt variants with Qwen3-Coder-30B-A3B-Instruct and GLM-4.5-Air (R3) | 724, 480, and 1,086 responses |
 | Statement overlap | Known and unknown patches that differ in outcome and edit the same developer-modified functions, compared statement by statement | 608 pairs over the 27 identity views |
 | Failure labels | Failure causes of 257 failed candidate responses, labeled by GPT-6.1 (`gpt-6.1-sol`, high reasoning effort) through the Codex CLI with an 8-cause codebook, and sub-labels for the 2 largest causes | 257 labels, 191 sub-labels, and 100 control responses |
+| Human annotation | Two annotators label a stratified sample of the 231 responses that GPT-6.1 labeled, with the causes of Table 17 and without seeing the GPT-6.1 labels | 80 responses |
 
 ## Paper tables and figures
 
@@ -67,6 +68,7 @@ The arguments in the table below print the same analyses with more detail, such 
 | Table 15 | `order` | `data/context/order_deepseek.csv`, `data/context/order_qwen.csv`, `data/context/context_glm.csv` |
 | Table 16 | `all-tasks`, `discordant-sets`, `statement-overlap` | `data/candidate/responses.csv`, `data/candidate/statement_overlap.csv` |
 | Table 17 | `all-tasks`, `failure-causes` | `data/failure_labels.csv`, `data/failure_sublabels.csv`, `data/candidate/failed_test_counts.csv` |
+| Annotator agreement in the text on Table 17 | `annotation` | `data/failure_annotation.csv`, `data/failure_labels.csv`, `data/failure_sublabels.csv` |
 | Pilot samples in the Takeaways | `pilot` | `data/context/ladder_*.csv`, `data/context/ladder50_*.csv`, `data/context/context_glm.csv` |
 
 Table 1 lists the experiment settings, and Figures 1 and 3 are illustrations.
@@ -140,6 +142,17 @@ The other files in `data/system/` come from earlier multi-sample runs of Agentle
 `data/failure_labels.csv` holds the failure cause and the labeler's explanation for each labeled response.
 `data/failure_sublabels.csv` holds a sub-label for each of the 191 responses labeled `wrong_mechanism` or `incomplete_fix`. `assigned_by` is `script` when a recorded fact decides the sub-label and `labeler` when GPT-6.1 answers the codebook's yes/no questions, `labeler_answer` is the labeler's answer before the fixed mapping to the reported sub-label, and `evidence_quote` is a verified quote from the response or the patch.
 
+`data/failure_annotation.csv` holds the human labels of the 80 sampled responses. `reproduce.py annotation` computes the agreement between the annotators and of each annotator with GPT-6.1, and redraws the sample from its seed.
+
+| Column | Meaning |
+|---|---|
+| `sample_id`, `job_id` | Sample id in the annotation materials and response id in `data/failure_labels.csv` |
+| `stratum`, `stratum_size`, `drawn` | GPT-6.1 label or sub-label that defines the stratum, number of responses in it, and number of responses drawn from it |
+| `label_A`, `label_B` | Label of each annotator |
+| `confidence_A`, `confidence_B` | 3 for certain, 2 for mostly certain, 1 for undecided between 2 causes |
+| `evidence_A`, `evidence_B` | Lines of the annotation material that support the label |
+| `note_A`, `note_B` | Reason for the label, translated from Chinese |
+
 ## Raw archives
 
 | Archive | Contents |
@@ -158,6 +171,7 @@ The other files in `data/system/` come from earlier multi-sample runs of Agentle
 | `archives/robustness_runs.tar.gz` | Request, raw response, evaluated patch, and official report of every robustness response |
 | `archives/failure_labels.tar.gz` | Codebook, labeling prompts, and the labeler's raw outputs |
 | `archives/failure_sublabels.tar.gz` | Second-level codebook, pilot, labeling prompts, the labeler's raw outputs of both passes, and the scripts that assign and verify the sub-labels |
+| `archives/failure_annotation.tar.gz` | Annotation manual, sampling design, and the materials that the annotators read for the 80 samples and 5 practice samples |
 | `archives/context_runs.tar.gz` | Request, raw API response, output text, evaluated patch, and official report of every new context-variant response, grouped by experiment (`merged_localizers`, `ladder` including the 50-function lists, `ladder_8192_reruns`, `order`, `compression`, `pruning`, `random_subsets`) and LLM, together with the merged candidate lists and the generation and compression scripts |
 | `archives/context_compression_deepseek.tar.gz` | The same files for DeepSeek on the compressed lists. It unpacks into `context_runs/compression/deepseek/` |
 | `archives/context_runs_glm.tar.gz` | The same files for GLM on the resized lists with 5, 15, and 50 oracle-excluded functions, the reordered lists, and the compressed lists. It unpacks into `context_runs/{ladder,order,compression}/glm/` |

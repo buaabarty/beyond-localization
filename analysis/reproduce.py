@@ -6,6 +6,7 @@ Without arguments, every table is printed. Table names follow the paper's LaTeX 
 """
 import collections
 import csv
+import random
 import statistics
 import sys
 from math import comb
@@ -939,12 +940,62 @@ def tab_all_tasks():
     print(f'  failed patches with a test report at m=20: {len(failed)}, of which {broke} ({100 * broke / len(failed):.1f}%) break a previously passing test')
 
 
+def _annotated_causes():
+    """The merged cause of each GPT-6.1 label in the annotated sample, in the label names of the annotation manual."""
+    merged = {'no_output': 'no_usable_patch', 'issue_underspecified': 'issue_reading', 'misread_issue': 'issue_reading',
+              'side_effect': 'side_effect', 'distracted': 'other', 'other': 'other'}
+    out = {}
+    for r in read('failure_labels.csv'):
+        iid = '__'.join(r['job_id'].split('__')[-4:-2])
+        cohort = 'C1' if iid in set(task_sets()['lite']) else 'C3'
+        row = ROWS[(r['model'], cohort, iid, int(r['condition'][1:]), r['treatment'])]
+        out[r['job_id']] = merged.get(r['label'], 'wrong_or_incomplete_repair' if row['touch_all_g'] == '1' else 'missed_target')
+    return out
+
+
+def _kappa(a, b):
+    n = len(a)
+    observed = sum(x == y for x, y in zip(a, b)) / n
+    ca, cb = collections.Counter(a), collections.Counter(b)
+    chance = sum(ca[k] * cb[k] for k in ca) / n ** 2
+    return (observed - chance) / (1 - chance)
+
+
+def draw_annotation_sample():
+    """Redraw the stratified sample of the annotation from the 231 GPT-6.1 labels, in the order of the sample ids."""
+    sub = {r['job_id']: r['sublabel'] for r in read('failure_sublabels.csv')}
+    drawn = {r['stratum']: int(r['drawn']) for r in read('failure_annotation.csv')}
+    strata = collections.defaultdict(list)
+    for r in read('failure_labels.csv'):
+        if r['labeler'] == 'gpt':
+            strata[sub.get(r['job_id'], r['label'])].append(r['job_id'])
+    rng, sample = random.Random(20261216), []
+    for name in sorted(strata):
+        jobs = sorted(strata[name])
+        rng.shuffle(jobs)
+        sample += jobs[:drawn[name]]
+    rng.shuffle(sample)
+    return sample
+
+
+def tab_annotation():
+    print('Human annotation of the failure causes: 80 of the 231 responses that GPT-6.1 labeled')
+    rows, gpt = read('failure_annotation.csv'), _annotated_causes()
+    a, b, g = [r['label_A'] for r in rows], [r['label_B'] for r in rows], [gpt[r['job_id']] for r in rows]
+    weight = [int(r['stratum_size']) / int(r['drawn']) for r in rows]
+    for name, x, y in (('annotator A and annotator B', a, b), ('annotator A and GPT-6.1', a, g), ('annotator B and GPT-6.1', b, g)):
+        same = [i == j for i, j in zip(x, y)]
+        print(f'  {name}: same label on {sum(same)} of {len(same)}, kappa {_kappa(x, y):.2f}, '
+              f'agreement weighted by stratum size {100 * sum(w for w, s in zip(weight, same) if s) / sum(weight):.1f}%')
+    print(f'  the seeded draw gives the same sample: {draw_annotation_sample() == [r["job_id"] for r in rows]}')
+
+
 TABLES = {'all-tasks': tab_all_tasks,
           'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_count_contrasts, 'identity-effects': tab_identity_effects,
           'loop-counts': tab_loop_counts, 'stage-transitions': tab_stage_transitions, 'reference-success': tab_reference_success,
           'discordant-sets': tab_discordant_sets, 'candidate-composition': tab_candidate_composition, 'issue-strata': tab_issue_strata,
           'native-candidates': tab_native_candidates, 'union': tab_union, 'ladder': tab_ladder, 'order': tab_order, 'pilot': tab_pilot, 'context-extra': tab_context_extra, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'evidence': tab_evidence_single,
-          'earlier-final': tab_earlier_final, 'earlier-samples': tab_samples, 'earlier-evidence': tab_evidence, 'robustness': tab_robustness, 'statement-overlap': tab_statement_overlap, 'output-tail': tab_output_tail, 'failure-causes': tab_failure_causes}
+          'earlier-final': tab_earlier_final, 'earlier-samples': tab_samples, 'earlier-evidence': tab_evidence, 'robustness': tab_robustness, 'statement-overlap': tab_statement_overlap, 'output-tail': tab_output_tail, 'failure-causes': tab_failure_causes, 'annotation': tab_annotation}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TABLES:
