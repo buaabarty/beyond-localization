@@ -177,6 +177,7 @@ The other files in `data/system/` come from earlier multi-sample runs of Agentle
 | `archives/context_runs_glm.tar.gz` | The same files for GLM on the resized lists with 5, 15, and 50 oracle-excluded functions, the reordered lists, and the compressed lists. It unpacks into `context_runs/{ladder,order,compression}/glm/` |
 
 Response headers and runtime state files are not included.
+For Qwen, the archives do not yet include the raw responses of the Agentless and KGCompass runs, the raw responses and patches of the graph-evidence conditions, and the full test reports of the native-candidate patches on the 274 Verified tasks. The outcomes of all these runs are in `data/system/single_run/` and `data/native/`.
 In the native-candidate archives, condition B has no response of its own when the native candidates already cover the targets, because its prompt then equals the prompt of condition A.
 The KGCompass location files in `system_runs_deepseek.tar.gz` leave out the field `formatted_content`, a text rendering of the entities that the same files list.
 The KGCompass folders hold the responses but not the rendered repair prompts, which the pipeline does not store.
