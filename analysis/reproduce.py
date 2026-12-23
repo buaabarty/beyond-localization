@@ -22,7 +22,7 @@ VIEWS = [('deepseek', 'lite', 10), ('deepseek', 'lite', 20), ('deepseek', 'verif
          ('qwen', 'lite', 20), ('qwen', 'verified', 20), ('qwen', 'non_lite', 20), ('glm', 'lite', 20), ('glm', 'verified', 20),
          ('glm', 'non_lite', 20)]
 VIEW_NAMES = {'lite': 'Lite', 'verified': 'Verified', 'non_lite': 'non-Lite', 'other232': '232 other Verified', 'all': 'All distinct 413'}
-# The full fixed-prompt grid: 3 LLMs, 2 filtered task sets, and 0, 10, or 20 other candidate functions.
+# The full fixed-prompt grid: 3 LLMs, 2 filtered task sets, and 0, 10, or 20 oracle-excluded functions.
 GRID = [(llm, view, m) for llm in ('deepseek', 'qwen', 'glm') for view in ('lite', 'verified') for m in (0, 10, 20)]
 SPLITS = (('lite', 'Lite 181'), ('verified', 'Verified 274'))
 ROWS = candidate()
@@ -100,7 +100,7 @@ def identity(llm, view, m):
 
 
 def tab_identity_effects():
-    print('Table tab-identity-effects: Named minus Unnamed on complete pairs')
+    print('Identity effects (not tabulated in the paper): Named minus Unnamed on complete pairs')
     results = []
     for llm, view, m in GRID:
         r = identity(llm, view, m)
@@ -165,7 +165,7 @@ def touch(row):
 
 
 def tab_reference_success():
-    print('Table tab-reference-success: reference touch and success on common pairs, and the decomposition of the effect')
+    print('Target edits and success per task set (Figure 2 pools them, see all-tasks): reference touch and success on common pairs, and the decomposition of the effect')
     for llm, view, m in GRID:
         groups = collections.defaultdict(lambda: [0, 0, 0])
         ref = [0, 0, 0, 0, 0]
@@ -221,7 +221,7 @@ def tab_discordant_sets():
 
 
 def tab_candidate_composition():
-    print('Table tab-candidate-composition: distractor touch of unknown-condition patches and the mixed-minus-same-file interaction')
+    print('Table tab-candidate-composition: Unnamed patches that edit an oracle-excluded function, and the mixed-minus-same-file interaction')
     comp = collections.defaultdict(dict)
     for r in read('candidate/composition.csv'):
         comp[(r['llm'], r['view'], int(r['m']))][r['instance_id']] = r['file_stratum']
@@ -365,7 +365,7 @@ def tab_union():
 
 
 def tab_ladder():
-    print('Table tab-ladder: targets plus the first m other functions, Unnamed, 8,192-token output limit')
+    print('Table tab-ladder: targets plus the first m oracle-excluded functions, Unnamed, 8,192-token output limit')
     for llm in ('deepseek', 'qwen'):
         print(f' {LLM_NAMES[llm]} (m=50 from ladder50_{llm}.csv)')
         res = _context_table((f'ladder_{llm}.csv', f'ladder50_{llm}.csv'), ('50', '20', '15', '10', '5', '0'), '20')
@@ -382,7 +382,7 @@ def tab_ladder():
     for side in ('targets alone', 'twenty'):
         shared = [i for i in ids if prefer('deepseek', i) == prefer('qwen', i) == side]
         print(f'  both LLMs resolve only with {side} (m=0 vs m=20): {len(shared)} {shared}')
-    print(' Qwen, other functions compressed to the length of five (rows of tab-ladder), against m=20 and m=50')
+    print(' Qwen, oracle-excluded functions compressed to the length of five (rows of tab-ladder), against m=20 and m=50')
     names = ('compress_qwen.csv', 'compress50_qwen.csv', 'ladder50_qwen.csv')
     _context_table(names, ('20', 'longcodezip', 'llmlingua2', 'longcodezip_50', 'llmlingua2_50'), '20')
     _context_table(names, ('50', 'longcodezip_50', 'llmlingua2_50'), '50')
@@ -408,7 +408,7 @@ def tab_ladder():
 
 
 def tab_order():
-    print('Table tab-order: targets in their original slots, first, or last, with twenty other functions')
+    print('Table tab-order: targets in their original slots, first, or last, with twenty oracle-excluded functions')
     for llm in ('deepseek', 'qwen'):
         print(f' {LLM_NAMES[llm]}')
         _context_table(f'order_{llm}.csv', ('original_m20', 'targets_first', 'targets_last'), 'original_m20')
@@ -417,7 +417,7 @@ def tab_order():
 
 
 def tab_pilot(n=100, samples=2000, threshold=3.0, seed=20261024):
-    print(f'Take-aways: {samples} random samples of {n} of the 413 distinct tasks, share of samples in which the list '
+    print(f'Takeaways: {samples} random samples of {n} of the 413 distinct tasks, share of samples in which the list '
           f'lowers the resolution rate against the targets alone by at least {threshold:g} percentage points')
     import random
     files = {'deepseek': ('ladder_deepseek.csv', 'ladder50_deepseek.csv'), 'qwen': ('ladder_qwen.csv', 'ladder50_qwen.csv'),
@@ -444,7 +444,7 @@ def tab_context_extra():
         _context_table(f'prune_{llm}.csv', ('original_m20', 'bm25_top5', 'llm_select5'), 'original_m20')
     res, _ = _context('random_subsets_qwen.csv')
     ids = task_sets()['lite']
-    print(' Qwen random subsets of five other functions, Lite 181')
+    print(' Qwen random subsets of five oracle-excluded functions, Lite 181')
     for c in sorted(res):
         if c == 'original_m20':
             continue
@@ -453,7 +453,7 @@ def tab_context_extra():
 
 
 def tab_agent():
-    print('Tables tab-agent-outcomes and tab-agent-effects')
+    print('Table tab-agent-outcomes')
     runs = read('agent/runs.csv')
     for llm in ('qwen', 'glm', 'deepseek'):
         by = {c: {r['instance_id']: r for r in runs if r['llm'] == llm and r['condition'] == c} for c in ('unmarked', 'marked')}
@@ -725,7 +725,7 @@ def _rows(path, **keys):
 
 
 def tab_robustness():
-    print('Robustness checks: bounded DeepSeek output (R1), repeated Qwen sampling (R2), and prompt variants (R3)')
+    print('Robustness checks (not reported in the paper): bounded DeepSeek output (R1), repeated Qwen sampling (R2), and prompt variants (R3)')
     print('R1: DeepSeek Lite, max_tokens 8192, Named minus Unnamed')
     r1 = read('robustness/r1_deepseek_bounded.csv')
     for m in ('10', '20'):
@@ -764,7 +764,7 @@ def tab_robustness():
 
 
 def tab_statement_overlap():
-    print('Statement-level overlap of the final patches in known/unknown pairs that differ in outcome and edit the same developer-modified functions')
+    print('Table tab-discordant-sets, statement-level overlap of the final patches in known/unknown pairs that differ in outcome and edit the same developer-modified functions')
     rows = read('candidate/statement_overlap.csv')
     views = []
     for r in rows:
@@ -830,7 +830,117 @@ def tab_failure_causes():
                   f'outside only {sum(r["nonempty_patch"] == "1" and r["outside_g"] == "1" and r["touch_g"] == "0" for r in miss)}')
 
 
-TABLES = {'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_count_contrasts, 'identity-effects': tab_identity_effects,
+def _all_ids():
+    return _views()[2][0]
+
+
+def all_pairs(llm, m):
+    """Map each of the 413 distinct tasks to its (Unnamed, Named) rows."""
+    return {**pairs(llm, 'verified', m), **pairs(llm, 'lite', m)}
+
+
+def _difference(a, b):
+    """Count the tasks resolved in only one condition, over the tasks with a score in both."""
+    both = [i for i in a if a[i] is not None and b[i] is not None]
+    first, second = sum(a[i] and not b[i] for i in both), sum(b[i] and not a[i] for i in both)
+    return len(both), first, second, 100 * (second - first) / len(both)
+
+
+def edit_counts(p):
+    """Pairs with a score and mapped edits in both conditions, and how many of their Unnamed and Named patches edit a target or resolve."""
+    rows = [(u, k) for u, k in p.values() if outcome(u) is not None and outcome(k) is not None and touch(u) is not None and touch(k) is not None]
+    return (len(rows), sum(touch(u) for u, _ in rows), sum(touch(k) for _, k in rows),
+            sum(outcome(u) for u, _ in rows), sum(outcome(k) for _, k in rows))
+
+
+def tab_all_tasks():
+    print('The paper tables on SWE-bench Refined, the 413 distinct tasks')
+    ids, t = _all_ids(), tasks()
+    llms = ('deepseek', 'qwen', 'glm')
+
+    print(' tab-native-coverage (A to B) and tab-native-naming (B to C)')
+    for llm, lite, verified in (('deepseek', 'deepseek_responses.csv', 'verified_deepseek_responses.csv'), ('qwen', 'responses.csv', 'verified_responses.csv')):
+        rows = {(r['instance_id'], r['condition']): r for name in (verified, lite) for r in read('native/' + name)}
+        res = {c: {i: boolean(rows[(i, c)]['resolved']) for i in ids} for c in 'ABC'}
+        edits = {c: sum(boolean(rows[(i, c)]['final_gt_any']) is True for i in ids) for c in 'ABC'}
+        covered = [i for i in ids if rows[(i, 'A')]['coverage'] == 'covered']
+        missing = [i for i in ids if i not in set(covered)]
+        print(f'  {LLM_NAMES[llm]}: covers G {len(covered)}; ' + ', '.join(f'{c} edits G {edits[c]} resolved {sum(map(bool, res[c].values()))}' for c in 'ABC'))
+        for a, b, group, name in (('A', 'B', missing, 'missing'), ('B', 'C', ids, 'all'), ('B', 'C', covered, 'present'), ('B', 'C', missing, 'missing')):
+            n, first, second, diff = _difference({i: res[a][i] for i in group}, {i: res[b][i] for i in group})
+            print(f'    {a} to {b}, targets {name}: pairs {n}, resolved {sum(bool(res[a][i]) for i in group)} to {sum(bool(res[b][i]) for i in group)}, {diff:+.1f} pp')
+
+    print(' tab-candidate-composition: Unnamed patches that edit an oracle-excluded function, out of the nonempty patches')
+    for llm in llms:
+        for m in (10, 20):
+            rows = [u for u, _ in all_pairs(llm, m).values() if u is not None and u['distractor_touch'] != '' and u['nonempty_patch'] == '1']
+            hit = sum(u['distractor_touch'] == '1' for u in rows)
+            print(f'  {LLM_NAMES[llm]} m={m}: {hit}/{len(rows)} ({100 * hit / len(rows):.1f}%)')
+
+    print(' tab-candidate-outcomes and Figure 2 (screened-reference-touch)')
+    for llm in llms:
+        for m in (0, 10, 20):
+            p = all_pairs(llm, m)
+            u, k = {i: outcome(v[0]) for i, v in p.items()}, {i: outcome(v[1]) for i, v in p.items()}
+            n, first, second, diff = _difference(u, k)
+            ref = edit_counts(p)
+            print(f'  {LLM_NAMES[llm]} m={m}: Unnamed {sum(map(bool, u.values()))}, Named {sum(map(bool, k.values()))}, Unnamed only {first}, Named only {second}, '
+                  f'{diff:+.1f} pp on {n} pairs; edits G {ref[1]} to {ref[2]} of {ref[0]} ({100 * (ref[2] - ref[1]) / ref[0]:+.1f} pp)')
+
+    print(' tab-issue-strata: Named minus Unnamed by whether the issue names the targets')
+    for llm in llms:
+        for m in (0, 10, 20):
+            p, out = all_pairs(llm, m), []
+            for level, name in (('full', 'all'), ('none', 'none')):
+                sub = {i: v for i, v in p.items() if t[i]['issue_names_target'] == level}
+                n, _, _, diff = _difference({i: outcome(v[0]) for i, v in sub.items()}, {i: outcome(v[1]) for i, v in sub.items()})
+                out.append(f'issue names {name}: pairs {n} {diff:+.1f} pp')
+            print(f'  {LLM_NAMES[llm]} m={m}: ' + '; '.join(out))
+
+    print(' tab-discordant-sets: pairs in which only one patch resolves the task')
+    overlap = {(r['llm'], int(r['m']), r['instance_id']): r['category'] for r in read('candidate/statement_overlap.csv')}
+    total = [0, 0, 0]
+    for llm in llms:
+        for m in (0, 10, 20):
+            c = [0, 0, 0]
+            for i, (u, k) in all_pairs(llm, m).items():
+                if outcome(u) is None or outcome(k) is None or outcome(u) == outcome(k):
+                    continue
+                same = bool(k['g_edited']) and k['g_edited'] == u['g_edited']
+                c = [c[0] + 1, c[1] + same, c[2] + (same and overlap[(llm, m, i)] == 'same')]
+            total = [a + b for a, b in zip(total, c)]
+            print(f'  {LLM_NAMES[llm]} m={m}: pairs {c[0]}, same G functions {c[1]}, same statements {c[2]}')
+    print(f'  All: pairs {total[0]}, same G functions {total[1]} ({100 * total[1] / total[0]:.1f}%), same statements {total[2]} ({100 * total[2] / total[1]:.1f}%)')
+
+    print(' tab-evidence-transfer: Agentless with oracle locations, on the tasks with evidence')
+    for llm in ('deepseek', 'qwen'):
+        ev = collections.defaultdict(dict)
+        for r in read(SINGLE_RUN_FILES[llm][1]):
+            ev[r['condition']][r['instance_id']] = bool(boolean(r['resolved']))
+        native = _single_run(llm)[('Agentless', 'oracle')]
+        cells = {'no evidence': {i: native[i][1] for i in ev['added_kgcompass']}, 'graph evidence': ev['added_kgcompass'],
+                 'filler': ev['filler_kgcompass'], 'other-issue evidence': ev['wrong_kgcompass']}
+        n = len(ev['added_kgcompass'])
+        print(f'  {LLM_NAMES[llm]}, {n} tasks: ' + ', '.join(f'{k} {sum(v.values())} ({100 * sum(v.values()) / n:.1f}%)' for k, v in cells.items()))
+
+    print(' tab-failure-causes: the codebook labels merged into the causes of the paper')
+    merged = {'no_output': 'no usable patch', 'issue_underspecified': 'different reading of the issue', 'misread_issue': 'different reading of the issue',
+              'side_effect': 'side effect', 'distracted': 'other', 'other': 'other'}
+    causes = collections.Counter()
+    for r in read('failure_labels.csv'):
+        iid = '__'.join(r['job_id'].split('__')[-4:-2])
+        cohort = 'C1' if iid in set(task_sets()['lite']) else 'C3'
+        row = ROWS[(r['model'], cohort, iid, int(r['condition'][1:]), r['treatment'])]
+        repair = 'wrong or incomplete repair' if row['touch_all_g'] == '1' else 'missed target'
+        causes[merged.get(r['label'], repair)] += 1
+    print('  ' + ', '.join(f'{k} {v} ({100 * v / sum(causes.values()):.1f}%)' for k, v in causes.most_common()))
+    failed = [r for r in read('candidate/failed_test_counts.csv') if r['m'] == '20']
+    broke = sum(int(r['previously_passing_failed']) > 0 for r in failed)
+    print(f'  failed patches with a test report at m=20: {len(failed)}, of which {broke} ({100 * broke / len(failed):.1f}%) break a previously passing test')
+
+
+TABLES = {'all-tasks': tab_all_tasks,
+          'candidate-outcomes': tab_candidate_outcomes, 'count-contrasts': tab_count_contrasts, 'identity-effects': tab_identity_effects,
           'loop-counts': tab_loop_counts, 'stage-transitions': tab_stage_transitions, 'reference-success': tab_reference_success,
           'discordant-sets': tab_discordant_sets, 'candidate-composition': tab_candidate_composition, 'issue-strata': tab_issue_strata,
           'native-candidates': tab_native_candidates, 'union': tab_union, 'ladder': tab_ladder, 'order': tab_order, 'pilot': tab_pilot, 'context-extra': tab_context_extra, 'agent': tab_agent, 'oracle-main': tab_oracle_main, 'evidence': tab_evidence_single,
