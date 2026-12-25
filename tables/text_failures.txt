@@ -1,0 +1,10 @@
+Pairs that edit the same targets: 362 of 539 (67.2%), 55.0 to 83.6 percent per setting
+Of these, pairs that also edit the same statements: 157 (43.4%)
+Failed patches at m=20 that break a passing test: 337 of 1,112 (30.3%)
+DeepSeek responses in the candidate experiment, without a patch, and with a patch that fails the AST processing: 2,467, 139, 107
+Responses of the first rule, the second rule, and both without duplicates: 191, 82, 257
+Responses without a patch, and responses that GPT-6.1 labels: 26, 231
+Annotation, A and B: 72 of 80, kappa 0.85, weighted agreement 91.7%
+Annotation, A and GPT-6.1: 69 of 80, kappa 0.78, weighted agreement 87.5%
+Annotation, B and GPT-6.1: 63 of 80, kappa 0.67, weighted agreement 80.2%
+GPT-6.1 on 100 responses with known answers, correct on target edits, fail-to-pass outcomes, and naming a target before the first edit: 100, 92, 98

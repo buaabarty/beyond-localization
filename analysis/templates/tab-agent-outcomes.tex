@@ -1,0 +1,16 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Results of mini-SWE-agent without (U) and with (N) target names.}
+\label{tab:agent-outcomes}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Repair} & \multicolumn{3}{c}{Search, U $\to$ N} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+LLM & \shortstack{Resolved\\U $\to$ N} & \shortstack{$\Delta$ resolved\\(pp)} & \shortstack{$\Delta$ edits $G$\\(pp)} & \shortstack{Runs using\\a target path} & \shortstack{Median step\\of first use} & \shortstack{Median\\LLM calls} \\
+\midrule
+<<rows>>
+\bottomrule
+\end{tabular}
+\end{table}

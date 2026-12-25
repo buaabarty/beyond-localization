@@ -24,59 +24,106 @@ We study how the sufficiency, precision, and clarity of this context affect repa
 
 **Clarity.** Naming the targets in the prompt raises target-edit rates by up to 9.3 percentage points and resolution rates by less than 5 (Table 12 and Figure 2).
 
-## Reproduce the tables and figures
+## Reproduce every number in seconds, without a GPU
 
-Python 3.10 or newer is enough. No GPU, API key, or archive is needed.
+Python 3.10 or newer is enough. No API key or archive is needed.
 
 ```bash
 pip install -r requirements.txt
-python analysis/reproduce.py              # all tables
-python analysis/reproduce.py all-tasks    # main tables on the 413 tasks
-python analysis/reproduce.py agent order  # selected tables
-python analysis/figures.py                # Figure 2 into figures/
+./rq0_setup.sh    # selection of the 413 tasks
+./rq1.sh          # RQ1, sufficiency
+./rq2.sh          # RQ2, precision
+./rq3.sh          # RQ3, clarity, and Figure 2
+./discussion.sh   # failure causes and takeaways
+git status --short tables figures   # empty when every number matches
 ```
 
-| Paper | Argument of `reproduce.py` | Data |
-|---|---|---|
-| Tables 2 and 11 | `native-candidates` | `data/native/` |
-| Table 3 | `union` | `data/context/` |
-| Tables 4 and 10 | `ladder` | `data/context/` |
-| Table 5 | `candidate-composition` | `data/candidate/` |
-| Table 6 | `count-contrasts` | `data/candidate/`, `data/context/` |
-| Tables 7 and 8 | `oracle-main` | `data/system/`, `data/agent/` |
-| Table 9 | `evidence` | `data/system/single_run/` |
-| Table 12 and Figure 2 | `candidate-outcomes`, `reference-success` | `data/candidate/` |
-| Table 13 | `issue-strata` | `data/candidate/`, `data/tasks.csv` |
-| Table 14 | `agent` | `data/agent/` |
-| Table 15 | `order` | `data/context/` |
-| Table 16 | `discordant-sets`, `statement-overlap` | `data/candidate/` |
-| Table 17 | `failure-causes`, `annotation` | `data/failure_*.csv` |
+Each script computes its results from `data/`, prints them, and writes them to `tables/`.
+The `tab-*.tex` files are the tables of the paper, and the `text_*.txt` files hold the numbers in its text.
 
-## Repository layout
+| Paper | Script | Output in `tables/` | Data |
+|---|---|---|---|
+| Section 3, task selection | `rq0_setup.sh` | `text_setup.txt` | `data/screening.csv` |
+| Table 2 | `rq1.sh` | `tab-native-coverage.tex` | `data/native/` |
+| Table 3 | `rq1.sh` | `tab-union.tex` | `data/context/` |
+| Table 4 | `rq1.sh` | `tab-added-functions.tex` | `data/candidate/`, `data/context/` |
+| Tables 5 and 6 | `rq1.sh` | `tab-candidate-composition.tex`, `tab-count-contrasts.tex` | `data/candidate/`, `data/context/` |
+| Tables 7 and 8 | `rq1.sh` | `tab-oracle-main.tex`, `tab-baseline-span.tex` | `data/system/`, `data/agent/` |
+| Table 9 | `rq1.sh` | `tab-evidence-transfer.tex` | `data/system/single_run/` |
+| Table 10 | `rq2.sh` | `tab-ladder.tex` | `data/context/` |
+| Table 11 | `rq3.sh` | `tab-native-naming.tex` | `data/native/` |
+| Tables 12 and 13, Figure 2 | `rq3.sh` | `tab-candidate-outcomes.tex`, `tab-issue-strata.tex` | `data/candidate/` |
+| Table 14 | `rq3.sh` | `tab-agent-outcomes.tex` | `data/agent/` |
+| Table 15 | `rq3.sh` | `tab-order.tex` | `data/context/` |
+| Tables 16 and 17 | `discussion.sh` | `tab-discordant-sets.tex`, `tab-failure-causes.tex` | `data/candidate/`, `data/failure_*.csv` |
+
+## Trace the numbers back to the raw outputs
+
+The archives are stored with Git LFS. Run `git lfs pull` after cloning to fetch them.
+
+```bash
+python analysis/records.py                        # data/ against the SWE-bench test reports
+python rerun/extract.py --released ladder/qwen    # patches and target edits from the LLM responses
+python rerun/collect.py ladder/qwen               # the target edits next to those in data/
+```
+
+## Rerun the experiments
+
+`pipeline.sh` sends the released prompts to an OpenAI-compatible endpoint, extracts the patches, runs the SWE-bench tests, and prints the totals next to those in `data/`.
+The tests need Docker and the SWE-bench harness.
+
+```bash
+pip install git+https://github.com/SWE-bench/SWE-bench@726c5461e2ef52d83cf1ea2107870a8bb3328d57
+vllm serve Qwen/Qwen3-Coder-30B-A3B-Instruct --dtype bfloat16 --max-model-len 65536
+./pipeline.sh ladder/qwen http://localhost:8000/v1
+```
+
+| Experiment | LLMs | Paper |
+|---|---|---|
+| `candidate` | `deepseek`, `qwen`, `glm` | Tables 5, 6, 12, 13, and 16 |
+| `ladder` | `deepseek`, `qwen`, `glm` | Tables 4 and 10. The lists of 0, 10, and 20 functions for Qwen and GLM are in `candidate` |
+| `compression` | `deepseek`, `qwen`, `glm` | Table 10 |
+| `order` | `deepseek`, `qwen`, `glm` | Table 15 |
+| `native` | `deepseek`, `qwen` | Tables 2 and 11 |
+| `merged_localizers` | `qwen` | Table 3 |
+
+`ladder` and `compression` with 50 functions need `--max-model-len 131072`.
+Options such as `--tasks` and `--conditions` select a part of an experiment, for example `--tasks django__django-11099`.
+
+mini-SWE-agent (Tables 7 and 14):
+
+```bash
+pip install mini-swe-agent==2.4.6
+python rerun/agent.py qwen --model hosted_vllm/Qwen/Qwen3-Coder-30B-A3B-Instruct --base-url http://localhost:8000/v1
+python rerun/evaluate.py agent/qwen
+python rerun/collect.py agent/qwen
+```
+
+Agentless and KGCompass (Tables 7 to 9): the modified pipelines are on Zenodo at <https://doi.org/10.5281/zenodo.19232375>.
+
+## What is in the repository
 
 | Path | Contents |
 |---|---|
-| `analysis/` | Scripts that compute the tables, the statistics, and Figure 2 |
-| `data/tasks.csv` | Tasks of SWE-bench Refined, marked by `in_screened_lite` and `in_screened_verified` |
-| `data/target_functions.csv` | Target functions of each task |
+| `rq0_setup.sh` to `rq3.sh`, `discussion.sh` | One script for each part of the results |
+| `pipeline.sh`, `rerun/` | Generation, patch extraction, evaluation, and the agent runs |
+| `analysis/` | Computation of the tables, the numbers in the text, and Figure 2. `reproduce.py` prints further breakdowns |
+| `tables/`, `figures/` | Generated tables, numbers, and Figure 2 |
 | `data/` | Outcome of every task and condition, described in [data/README.md](data/README.md) |
 | `archives/` | Prompts, LLM responses, agent trajectories, patches, and test reports |
 
 ## Raw archives
 
-The archives are stored with Git LFS. Run `git lfs pull` after cloning to fetch them.
-
 | Experiment | Files in `archives/` |
 |---|---|
-| Candidate functions | `candidate_sets`, `candidate_responses`, `candidate_evaluations`, `candidate_named_m0` |
+| Candidate functions | `candidate_sets`, `candidate_responses`, `candidate_evaluations`, `candidate_m0_m10_deepseek`, `candidate_m0_m10_qwen`, `candidate_m0_m10_glm`, `candidate_named_m0` |
 | Native localizer candidates | `native_candidates`, `native_candidates_qwen_verified`, `native_candidates_deepseek` |
 | Number, order, and compression of functions | `context_runs`, `context_runs_glm`, `context_compression_deepseek` |
 | Agentless and KGCompass | `system_runs_qwen`, `system_runs_deepseek` |
 | mini-SWE-agent | `agent_runs`, `agent_runs_deepseek` |
 | Failure causes | `failure_labels`, `failure_sublabels`, `failure_annotation` |
 | Robustness checks | `robustness_runs` |
-
-The modified Agentless and KGCompass pipelines are on Zenodo at <https://doi.org/10.5281/zenodo.19232375>.
+| Source files that the prompts show, before the developer patch | `base_files` |
 
 ## Settings
 
@@ -92,4 +139,5 @@ Patches are evaluated with the official SWE-bench harness at commit `726c5461`, 
 ## License
 
 The code and data are released under the MIT License.
+`rerun/agentless.py` contains code of [Agentless](https://github.com/OpenAutoCoder/Agentless), also under the MIT License.
 The candidate code and issue texts come from SWE-bench and its source repositories, which keep their own licenses.

@@ -1,0 +1,26 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Resolved tasks in the candidate experiment.}
+\label{tab:candidate-outcomes}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Resolved (\%)} & \multicolumn{3}{c}{Paired difference} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-7}
+LLM & $m$ & Unnamed (U) & Named (N) & U only & N only & $\Delta$ (pp) \\
+\midrule
+DeepSeek & 0 & 243 (58.8) & 251 (60.8) & 26 & 34 & $+2.0$ \\
+ & 10 & 247 (59.8) & 258 (62.5) & 24 & 35 & $+2.7$ \\
+ & 20 & 244 (59.1) & 249 (60.3) & 30 & 35 & $+1.2$ \\
+\midrule
+Qwen & 0 & 176 (42.6) & 187 (45.3) & 22 & 33 & $+2.7$ \\
+ & 10 & 170 (41.2) & 178 (43.1) & 25 & 33 & $+1.9$ \\
+ & 20 & 173 (41.9) & 181 (43.8) & 23 & 31 & $+1.9$ \\
+\midrule
+GLM & 0 & 187 (45.3) & 188 (45.5) & 30 & 31 & $+0.2$ \\
+ & 10 & 169 (40.9) & 189 (45.8) & 27 & 47 & $+4.8$ \\
+ & 20 & 168 (40.7) & 181 (43.8) & 20 & 33 & $+3.2$ \\
+\bottomrule
+\end{tabular}
+\end{table}

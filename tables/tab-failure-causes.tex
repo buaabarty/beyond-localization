@@ -1,0 +1,19 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Causes of the 257 labeled failures.}
+\label{tab:failure-causes}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lp{0.48\linewidth}rr@{}}
+\toprule
+Cause & Definition & Responses & Share (\%) \\
+\midrule
+Wrong or incomplete repair & Edits every target but changes them wrongly or incompletely, for example by computing a wrong value, handling only some inputs, or catching the exception instead of changing the faulty logic & 147 & 57.2 \\
+Missed target & Repairs wrongly or incompletely and leaves at least one target unedited & 44 & 17.1 \\
+No usable patch & Contains no patch, or a patch without a usable change & 30 & 11.7 \\
+Different reading of the issue & Follows a reading of the issue that differs from the developer patch, because the issue leaves the behavior unstated (21 responses) or the response misreads it (6 responses) & 27 & 10.5 \\
+Side effect & Introduces a regression caught by an existing test while repairing the reported problem & 7 & 2.7 \\
+Other & Follows another function (1 response) or fits none of the causes above (1 response) & 2 & 0.8 \\
+\bottomrule
+\end{tabular*}
+\end{table}

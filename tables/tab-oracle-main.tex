@@ -1,0 +1,19 @@
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \caption{Resolved tasks without and with oracle locations.}
+  \label{tab:oracle-main}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    System & Setting & DeepSeek, $n$ (\%) & Qwen, $n$ (\%) \\
+    \midrule
+\textsc{Agentless} & w/o oracle & 180 (43.6) & 122 (29.5) \\
+ & w/ oracle & 229 (55.4) & 177 (42.9) \\
+\textsc{KGCompass} & w/o oracle & 157 (38.0) & 107 (25.9) \\
+ & w/ oracle & 243 (58.8) & 188 (45.5) \\
+mini-SWE-agent & w/o oracle & 331 (80.1) & 113 (27.4) \\
+ & w/ oracle & 360 (87.2) & 121 (29.3) \\
+    \bottomrule
+  \end{tabular}
+\end{table}

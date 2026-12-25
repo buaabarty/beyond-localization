@@ -1,0 +1,26 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Paired differences in resolution rate from Unnamed to Named, by whether the issue names the targets.}
+\label{tab:issue-strata}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Issue names all} & \multicolumn{2}{c}{Issue names none} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+LLM & $m$ & Pairs & $\Delta$ (pp) & Pairs & $\Delta$ (pp) \\
+\midrule
+DeepSeek & 0 & 159 & $+1.9$ & 231 & $+1.7$ \\
+ & 10 & 162 & $0.0$ & 229 & $+3.1$ \\
+ & 20 & 162 & $+1.2$ & 231 & $0.0$ \\
+\midrule
+Qwen & 0 & 163 & $0.0$ & 232 & $+3.9$ \\
+ & 10 & 163 & $+1.8$ & 232 & $+2.2$ \\
+ & 20 & 163 & $0.0$ & 230 & $+3.5$ \\
+\midrule
+GLM & 0 & 163 & $-2.5$ & 232 & $+2.2$ \\
+ & 10 & 163 & $+3.7$ & 232 & $+6.0$ \\
+ & 20 & 163 & $+1.8$ & 232 & $+4.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}

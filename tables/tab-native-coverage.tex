@@ -1,0 +1,17 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Results with the native candidates (A) and with the missing targets added (B). Pairs counts the tasks with missing targets and a result in both conditions.}
+\label{tab:native-coverage}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{A: native code} & \multicolumn{2}{c}{B: add missing $G$} & \multicolumn{3}{c}{Tasks with missing targets} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(l){7-9}
+LLM & Covers $G$ & Edits $G$ & Resolved (\%) & Edits $G$ & Resolved (\%) & Pairs & Resolved, A $\to$ B & $\Delta$ (pp) \\
+\midrule
+DeepSeek & 341 & 291 & 215 (52.1) & 318 & 234 (56.7) & 72 & 10 $\to$ 29 & $+26.4$ \\
+Qwen & 329 & 272 & 150 (36.3) & 306 & 163 (39.5) & 83 & 2 $\to$ 15 & $+15.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}

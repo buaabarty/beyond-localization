@@ -20,6 +20,7 @@ It is empty when a run has no test outcome, and such a run counts as unresolved 
 | Path | Contents |
 |---|---|
 | `tasks.csv` | The 522 tasks considered, their membership in SWE-bench Refined, and whether the issue names the targets |
+| `screening.csv` | Selection labels of the tasks of SWE-bench Lite and Verified |
 | `target_functions.csv` | Path, name, and lines of each target function before the developer patch |
 | `candidate/responses.csv` | Outcomes of the candidate experiment. `cohort` is `C1` for the 181 Lite tasks and `C3` for the other 232 Verified tasks |
 | `candidate/composition.csv` | Number of candidates that share a file with the targets |
@@ -31,6 +32,7 @@ It is empty when a run has no test outcome, and such a run counts as unresolved 
 | `system/single_run/` | Outcomes of Agentless and KGCompass, and of the graph-evidence experiment |
 | `robustness/` | Outcomes with a shorter output limit, repeated samples, and other prompt wordings |
 | `failure_labels.csv`, `failure_sublabels.csv` | Failure cause of each labeled response |
+| `failure_controls.csv` | Labels of 100 responses with known answers |
 | `failure_annotation.csv` | Labels of the two annotators for 80 responses |
 
 The other files in `system/` and the folder `earlier_deepseek_v3/` hold earlier multi-sample runs.

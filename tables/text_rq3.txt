@@ -1,0 +1,22 @@
+(a) Naming after the target code was added, tasks with missing targets: +2.8 to +7.2 points
+(a) GLM at m=20, patches that edit a target and resolved tasks, Unnamed to Named: 341 to 379 and 165 to 179
+(a) Rise of the resolution rate with the names, 9 settings: 0.2 to 4.8 points
+(a) Figure 2, rise of the target-edit rate: 2.0 to 9.3 points
+(a) Figure 2, rise of the resolution rate: 0.2 to 4.9 points
+(a) Pairs in which the Unnamed patch already edits a target: 82.1 to 95.9 percent
+(a) Pairs in which the Named patch edits a target: 87.9 to 98.8 percent
+(a) Contribution of the pairs in which only the Named patch edits a target: 1.0 to 3.6 points
+(a) Contribution of the pairs in which both patches edit a target: -0.5 to +1.9 points
+(a) DeepSeek at m=0, Unnamed responses that edit no target, of these without a usable patch, and Named responses without a usable patch: 49, 41, 38
+(a) Qwen at m=0, Unnamed responses that edit no target, of these without a usable patch, and Named responses without a usable patch: 35, 26, 13
+(a) GLM at m=0, Unnamed responses that edit no target, of these without a usable patch, and Named responses without a usable patch: 20, 17, 5
+(a) Differences when the issue names all targets: -2.5 to +3.7 points
+(a) GLM at m=0, issue names all targets: resolved only without and only with the names: 13 and 9
+(a) Of the tasks resolved only without the names, both patches edit a target: 12
+(b) DeepSeek, more tasks resolved with the names: 29
+(b) Qwen, more tasks resolved with the names: 8
+(b) GLM, more tasks resolved with the names: 21
+(c) DeepSeek, more patches that edit a target, and more resolved tasks, with the targets first than last: 1, 12
+(c) Qwen, more patches that edit a target, and more resolved tasks, with the targets first than last: 15, -6
+(c) GLM, more patches that edit a target, and more resolved tasks, with the targets first than last: 8, 3
+(c) Differences from the original order: at most 1.7 points, 3 positive and 3 negative

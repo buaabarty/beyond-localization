@@ -1,0 +1,26 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Results with all targets and $m$ oracle-excluded functions, uncompressed or compressed to the length of 5.}
+\label{tab:ladder}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{DeepSeek} & \multicolumn{2}{c}{Qwen} & \multicolumn{2}{c}{GLM} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+$m$ & Edits $G$ & Resolved & Edits $G$ & Resolved & Edits $G$ & Resolved \\
+\midrule
+50 & 324 & 243 & 321 & 157 & 317 & 155 \\
+20 & 343 & 246 & 336 & 173 & 342 & 168 \\
+15 & 334 & 242 & 346 & 168 & 350 & 177 \\
+10 & 349 & 255 & 347 & 170 & 355 & 169 \\
+5 & 344 & 250 & 368 & 168 & 372 & 183 \\
+0 & 372 & 247 & 378 & 176 & 393 & 187 \\
+\addlinespace[2pt]
+20, LongCodeZip & 352 & 242 & 359 & 172 & 377 & 180 \\
+20, LLMLingua-2 & 344 & 235 & 374 & 172 & 382 & 182 \\
+50, LongCodeZip & 336 & 234 & 359 & 172 & 361 & 181 \\
+50, LLMLingua-2 & 350 & 234 & 385 & 182 & 398 & 190 \\
+\bottomrule
+\end{tabular}
+\end{table}

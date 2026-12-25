@@ -1,0 +1,24 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Paired differences in resolution rate between list sizes, with Unnamed prompts.}
+\label{tab:count-contrasts}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+LLM & Comparison & Pairs & First only & Second only & $\Delta$ (pp) \\
+\midrule
+DeepSeek & $m=0 \to m=10$ & 413 & 32 & 40 & $+1.9$ \\
+ & $m=0 \to m=20$ & 413 & 36 & 35 & $-0.2$ \\
+ & $m=10 \to m=20$ & 413 & 43 & 34 & $-2.2$ \\
+\midrule
+Qwen & $m=0 \to m=10$ & 413 & 34 & 28 & $-1.5$ \\
+ & $m=0 \to m=20$ & 412 & 35 & 33 & $-0.5$ \\
+ & $m=10 \to m=20$ & 412 & 29 & 33 & $+1.0$ \\
+\midrule
+GLM & $m=0 \to m=10$ & 413 & 52 & 34 & $-4.4$ \\
+ & $m=0 \to m=20$ & 413 & 52 & 33 & $-4.6$ \\
+ & $m=10 \to m=20$ & 413 & 39 & 38 & $-0.2$ \\
+\bottomrule
+\end{tabular}
+\end{table}

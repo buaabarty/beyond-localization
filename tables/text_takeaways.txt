@@ -1,0 +1,3 @@
+DeepSeek, share of 2,000 random samples of 100 tasks in which 50 oracle-excluded functions lower the resolution rate by at least 3 points: 36%
+Qwen, share of 2,000 random samples of 100 tasks in which 50 oracle-excluded functions lower the resolution rate by at least 3 points: 71%
+GLM, share of 2,000 random samples of 100 tasks in which 50 oracle-excluded functions lower the resolution rate by at least 3 points: 90%

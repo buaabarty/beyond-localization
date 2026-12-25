@@ -1,0 +1,4 @@
+Tasks of SWE-bench Lite and Verified: 300 and 500
+Tasks whose developer patch changes only existing functions, Lite and Verified: 220 and 334
+Tasks after the quality labels, Lite and Verified: 181 and 274
+Shared tasks and distinct tasks: 42 and 413

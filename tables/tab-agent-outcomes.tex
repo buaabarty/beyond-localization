@@ -1,0 +1,18 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Results of mini-SWE-agent without (U) and with (N) target names.}
+\label{tab:agent-outcomes}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Repair} & \multicolumn{3}{c}{Search, U $\to$ N} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+LLM & \shortstack{Resolved\\U $\to$ N} & \shortstack{$\Delta$ resolved\\(pp)} & \shortstack{$\Delta$ edits $G$\\(pp)} & \shortstack{Runs using\\a target path} & \shortstack{Median step\\of first use} & \shortstack{Median\\LLM calls} \\
+\midrule
+DeepSeek & $331 \to 360$ & $+7.0$ & $+7.8$ & $407 \to 413$ & $2 \to 1$ & $14 \to 12$ \\
+Qwen & $113 \to 121$ & $+1.9$ & $+16.3$ & $378 \to 413$ & $3 \to 2$ & $30 \to 26$ \\
+GLM & $187 \to 208$ & $+5.1$ & $+13.4$ & $397 \to 413$ & $3 \to 2$ & $46 \to 40$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -66,7 +66,7 @@ def reference_touch():
     fig.legend(handles[::-1], names[::-1], frameon=False, loc='upper center', ncol=2, bbox_to_anchor=(0.6, 1.02), prop={'size': 9, **({'family': bio} if font else {})})
     ax.set_xlabel('Named minus Unnamed (percentage points)', fontsize=9, **font)
     fig.subplots_adjust(left=0.22, right=0.985, top=0.86, bottom=0.18)
-    fig.savefig(OUT / 'screened-reference-touch.pdf')
+    fig.savefig(OUT / 'screened-reference-touch.pdf', metadata={'CreationDate': None})
     plt.close(fig)
 
 

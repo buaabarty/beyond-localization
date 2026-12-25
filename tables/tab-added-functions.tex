@@ -1,0 +1,24 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Results with the targets alone (reference, ---) and with 20 or 50 oracle-excluded functions.}
+\label{tab:added-functions}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+LLM & Oracle-excluded functions & Edits $G$ & Resolved & $\Delta$ (pp) \\
+\midrule
+DeepSeek & None & 372 & 247 & --- \\
+ & 20 & 343 & 246 & $-0.2$ \\
+ & 50 & 324 & 243 & $-1.0$ \\
+\midrule
+Qwen & None & 378 & 176 & --- \\
+ & 20 & 336 & 173 & $-0.5$ \\
+ & 50 & 321 & 157 & $-4.6$ \\
+\midrule
+GLM & None & 393 & 187 & --- \\
+ & 20 & 342 & 168 & $-4.6$ \\
+ & 50 & 317 & 155 & $-7.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}

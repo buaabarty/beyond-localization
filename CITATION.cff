@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: "Beyond Localization: Context Engineering for Repository-Level Program Repair"
+message: "If you use this artifact, please cite the paper."
+type: software
+authors:
+  - {given-names: Boyang, family-names: Yang}
+  - {given-names: Kanghui, family-names: Jia}
+  - {given-names: Pengtao, family-names: Zhao}
+  - {given-names: Zhenhao, family-names: Li}
+  - {given-names: Bach, family-names: Le}
+  - {given-names: Feng, family-names: Liu}
+  - {given-names: Haoye, family-names: Tian}
+license: MIT
+repository-code: "https://github.com/buaabarty/beyond-localization"

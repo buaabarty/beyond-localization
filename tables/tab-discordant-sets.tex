@@ -1,0 +1,26 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Edit locations of the Unnamed and Named patches when only one of the two patches resolves the task.}
+\label{tab:discordant-sets}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+LLM & $m$ & Pairs & \shortstack{Same $G$\\functions} & \shortstack{Same\\statements} \\
+\midrule
+DeepSeek & 0 & 60 & 33 & 13 \\
+ & 10 & 59 & 34 & 16 \\
+ & 20 & 65 & 37 & 20 \\
+\midrule
+Qwen & 0 & 55 & 46 & 21 \\
+ & 10 & 58 & 41 & 15 \\
+ & 20 & 54 & 34 & 18 \\
+\midrule
+GLM & 0 & 61 & 51 & 22 \\
+ & 10 & 74 & 52 & 19 \\
+ & 20 & 53 & 34 & 13 \\
+\midrule
+All & --- & 539 & 362 & 157 \\
+\bottomrule
+\end{tabular}
+\end{table}

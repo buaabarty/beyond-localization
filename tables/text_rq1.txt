@@ -1,0 +1,18 @@
+(a) DeepSeek, tasks with a missing target: 72
+(a) DeepSeek, tasks still unresolved with every target present: 43 of 72
+(a) DeepSeek, tasks whose prompts exceed the context window: 0
+(a) Qwen, tasks with a missing target: 84
+(a) Qwen, tasks still unresolved with every target present: 68 of 83
+(a) Qwen, tasks whose prompts exceed the context window: 2
+Rise of the resolution rate from A to B, tasks with missing targets: 15.7 to 26.4 points
+(b) Native candidates to merged list: 410 pairs, +5.1 points
+(c) DeepSeek and Qwen, differences between list sizes: -2.2 to +1.9 points, 2 of 6 positive
+Tasks resolved at only one of two list sizes: 62 to 86
+(c) GLM, tasks resolved at m=0 but not at m=10, and those whose patch at m=10 edits a target and no oracle-excluded function: 52, 36
+(c) GLM, tasks resolved at m=0 but not at m=20, and those whose patch at m=20 edits a target and no oracle-excluded function: 52, 34
+(c) GLM on SymPy task 18211, Unnamed: m=0 resolved, m=10 failed, m=15 failed, m=20 failed, m=50 failed
+(c) GLM on SymPy task 18211, Named: m=10 resolved
+(d) mini-SWE-agent with DeepSeek, more tasks with oracle locations: 29
+(d) mini-SWE-agent with Qwen, more tasks with oracle locations: 8
+(e) DeepSeek, tasks with evidence, and more tasks with graph evidence than without: 411, 26
+(e) Qwen, tasks with evidence, and more tasks with graph evidence than without: 411, 24

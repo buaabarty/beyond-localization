@@ -1,0 +1,19 @@
+\begin{table}[tb]
+\centering
+\footnotesize
+\caption{Results on native candidates with all targets, without (B) and with (C) target names.}
+\label{tab:native-naming}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{B: all target code} & \multicolumn{2}{c}{C: B with target names} & \multicolumn{3}{c}{$\Delta$ (pp) on tasks} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-8}
+LLM & Edits $G$ & Resolved (\%) & Edits $G$ & Resolved (\%) & All & Present & Missing \\
+\midrule
+DeepSeek & 318 & 234 (56.7) & 350 & 253 (61.3) & $+4.6$ (413) & $+5.0$ (341) & $+2.8$ (72) \\
+Qwen & 306 & 163 (39.5) & 341 & 181 (43.8) & $+4.4$ (411) & $+3.7$ (328) & $+7.2$ (83) \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\raggedright\footnotesize The number of pairs is given in parentheses. Present and Missing are the tasks whose native candidates contain every target or miss at least one.
+\end{table}

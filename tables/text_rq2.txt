@@ -1,0 +1,15 @@
+(a) DeepSeek, resolved tasks across the list sizes from 0 to 20: 242 to 255
+(a) DeepSeek, tasks resolved at m=20 that are also resolved at m=0: 211 of 246
+(a) Qwen, resolved tasks across the list sizes from 0 to 20: 168 to 176
+(a) Qwen, tasks resolved at m=20 that are also resolved at m=0: 140 of 173
+(a) GLM, resolved tasks across the list sizes from 0 to 20: 168 to 187
+(a) GLM, tasks resolved at m=20 that are also resolved at m=0: 135 of 168
+(a) GLM, paired difference from m=20 to m=0: +4.6 points
+(a) Tasks that both DeepSeek and Qwen resolve with the targets alone but not at m=20: 4
+(a) Tasks that both DeepSeek and Qwen resolve at m=20 but not with the targets alone: 3
+(a) Django task 15569 at m=5: DeepSeek failed, Qwen failed
+(a) Django task 15569 at m=15: DeepSeek resolved, Qwen resolved
+(b) Qwen, median prompt tokens with 50 functions, LongCodeZip, and LLMLingua-2: 13,726, 1,798, 1,835
+(b) Settings in which compression leads more patches to edit a target: 12 of 12
+(b) Qwen, paired differences of LongCodeZip and LLMLingua-2 from 50 uncompressed functions: +3.6 and +6.1
+(b) GLM, paired differences of LongCodeZip and LLMLingua-2 from 50 uncompressed functions: +6.3 and +8.5
