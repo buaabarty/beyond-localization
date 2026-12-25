@@ -35,7 +35,7 @@ pip install -r requirements.txt
 ./rq2.sh          # RQ2, precision
 ./rq3.sh          # RQ3, clarity, and Figure 2
 ./discussion.sh   # failure causes and takeaways
-git status --short tables figures   # empty when every number matches
+git status --short tables   # empty when every number matches
 ```
 
 Each script computes its results from `data/`, prints them, and writes them to `tables/`.
