@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Recompute the tables of the paper from the CSV files in data/.
+"""Print further breakdowns of the results that the paper does not report, for example by benchmark.
 
-Usage: python analysis/reproduce.py [table ...]
-Without arguments, every table is printed. Table names follow the paper's LaTeX labels.
+The tables and numbers of the paper come from paper.py, which rq0_setup.sh to discussion.sh run.
+
+Usage: python analysis/reproduce.py [name ...]
+Without arguments, every breakdown is printed.
 """
 import collections
 import csv
@@ -18,7 +20,7 @@ from stats import bootstrap_ci_multinomial, holm, mcnemar, paired  # noqa: E402
 
 SYSTEMS = ('Agentless', 'KGCompass', 'ExpeRepair')
 ORACLE_POOLS = {'Agentless': 'Agentless-best-patch', 'KGCompass': 'KGCompass-best-patch', 'ExpeRepair': 'ExpeRepair-v1.0-best-patch'}
-# The identity views of the paper: 5 main comparisons, then the other Qwen and GLM views.
+# The comparisons by task set: 5 main comparisons, then the other Qwen and GLM views.
 VIEWS = [('deepseek', 'lite', 10), ('deepseek', 'lite', 20), ('deepseek', 'verified', 20), ('deepseek', 'non_lite', 20),
          ('qwen', 'lite', 20), ('qwen', 'verified', 20), ('qwen', 'non_lite', 20), ('glm', 'lite', 20), ('glm', 'verified', 20),
          ('glm', 'non_lite', 20)]

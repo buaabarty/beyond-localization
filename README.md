@@ -86,9 +86,11 @@ vllm serve Qwen/Qwen3-Coder-30B-A3B-Instruct --dtype bfloat16 --max-model-len 65
 | `order` | `deepseek`, `qwen`, `glm` | Table 15 |
 | `native` | `deepseek`, `qwen` | Tables 2 and 11 |
 | `merged_localizers` | `qwen` | Table 3 |
+| `agentless` | `deepseek`, `qwen` | Tables 7, 8, and 9 |
+| `kgcompass` | `deepseek`, `qwen` | Tables 7 and 8 |
 
 `ladder` and `compression` with 50 functions need `--max-model-len 131072`.
-Options such as `--tasks` and `--conditions` select a part of an experiment, for example `--tasks django__django-11099`.
+Options such as `--tasks` and `--conditions` select a part of an experiment, for example `--tasks django__django-11039`.
 
 mini-SWE-agent (Tables 7 and 14):
 
@@ -99,7 +101,8 @@ python rerun/evaluate.py agent/qwen
 python rerun/collect.py agent/qwen
 ```
 
-Agentless and KGCompass (Tables 7 to 9): the modified pipelines are on Zenodo at <https://doi.org/10.5281/zenodo.19232375>.
+The prompts of `agentless` and `kgcompass` contain the released localization results and graph evidence.
+The outputs of each localization step are in `system_runs_qwen` and `system_runs_deepseek`.
 
 ## What is in the repository
 
@@ -139,5 +142,5 @@ Patches are evaluated with the official SWE-bench harness at commit `726c5461`, 
 ## License
 
 The code and data are released under the MIT License.
-`rerun/agentless.py` contains code of [Agentless](https://github.com/OpenAutoCoder/Agentless), also under the MIT License.
+`rerun/agentless.py` contains code of [Agentless](https://github.com/OpenAutoCoder/Agentless), and `rerun/kgcompass.py` contains code of [KGCompass](https://github.com/GLEAM-Lab/KGCompass). Both are also under the MIT License.
 The candidate code and issue texts come from SWE-bench and its source repositories, which keep their own licenses.

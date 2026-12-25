@@ -1,7 +1,7 @@
 """Patch extraction of Agentless (https://github.com/OpenAutoCoder/Agentless, MIT License, Copyright (c) 2024 OpenAutoCoder).
 
 The functions below are copied from agentless/util/postprocess_data.py and agentless/repair/repair.py. Only patch(),
-diff_files(), and the whole-file edit intervals are added here.
+shown_intervals(), diff_files(), and the whole-file edit intervals are added here.
 """
 import argparse
 import ast
@@ -402,12 +402,43 @@ def diff_files(paths, old, new):
         return result.stdout.decode('utf-8')
 
 
-def patch(text, sources):
-    """The patch of a response, and the patch before Agentless rejects invalid syntax and edits of blank lines only."""
+def shown_intervals(prompt, sources):
+    """File -> first and last line of each code segment that the prompt shows. A line with three dots separates the segments."""
+    code = prompt.split('--- BEGIN FILE ---\n```\n', 1)[1].split('\n```\n--- END FILE ---', 1)[0]
+    headers = [m for m in re.finditer(r'^### (\S+)\n', code, re.M) if m[1] in sources]
+    intervals = {}
+    for header, following in zip(headers, headers[1:] + [None]):
+        section = code[header.end():following.start() if following else len(code)]
+        lines, segments, position = sources[header[1]].split('\n'), [[]], 0
+        for line in section.rstrip('\n').split('\n'):
+            if line == '...':
+                segments.append([])
+            else:
+                segments[-1].append(line)
+        found = intervals.setdefault(header[1], [])
+        for segment in filter(None, segments):
+            start = next((i for i in range(position, len(lines) - len(segment) + 1) if lines[i:i + len(segment)] == segment), None)
+            if start is None:
+                raise ValueError(f'the prompt shows other code than {header[1]}')
+            position = start + len(segment)
+            if found and start == found[-1][1] + 1 and lines[start - 1] == '...':  # three dots in the source itself
+                found[-1] = (found[-1][0], position)
+            else:
+                found.append((start + 1, position))
+    return intervals
+
+
+def patch(text, sources, intervals=None):
+    """The patch of a response, and the patch before Agentless rejects invalid syntax and edits of blank lines only.
+
+    The edits apply to the given line intervals of each file, or to whole files."""
     args = argparse.Namespace(diff_format=True, str_replace_format=False)
     logger = logging.Logger('quiet')
+    logger.addHandler(logging.NullHandler())
+    if intervals is None:
+        intervals = _build_file_loc_intervals({}, sources, args)
     with contextlib.redirect_stdout(io.StringIO()):
-        files, _ = _post_process_multifile_repair(text, sources, logger, _build_file_loc_intervals({}, sources, args), diff_format=True)
+        files, _ = _post_process_multifile_repair(text, sources, logger, intervals, diff_format=True)
         saved = {f: sources[f] for f in files}
-        final, raw, *_ = post_process_raw_output(text, saved, logger, _build_file_loc_intervals({}, saved, args), args)
+        final, raw, *_ = post_process_raw_output(text, saved, logger, intervals, args)
     return final.lstrip(), raw.lstrip()

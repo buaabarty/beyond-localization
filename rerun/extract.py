@@ -4,7 +4,7 @@
 Usage: python rerun/extract.py RUN...            read the responses that generate.py saved in runs/
        python rerun/extract.py --released RUN... read the released responses in archives/
 RUN is EXPERIMENT/LLM, for example ladder/qwen. For each run, this writes runs/RUN/patches.jsonl and one prediction file
-for each condition in runs/RUN/predictions/, which rerun/evaluate.sh passes to the SWE-bench harness.
+for each condition in runs/RUN/predictions/, which rerun/evaluate.py passes to the SWE-bench harness.
 """
 import argparse
 import collections
@@ -12,11 +12,13 @@ import json
 import re
 import sys
 import tarfile
+import warnings
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agentless  # noqa: E402
+import kgcompass  # noqa: E402
 import runs  # noqa: E402
 
 sys.path.insert(0, str(runs.ROOT / 'analysis'))
@@ -92,9 +94,15 @@ def targets():
 
 def extract(item):
     """One response -> one row."""
-    task, condition, text, files, finish = item
-    sources = {p: base_files()[task][p] for p in files}
-    patch, raw = agentless.patch(text, sources)
+    experiment, task, condition, text, files, finish = item
+    if experiment == 'kgcompass':  # may edit files that the prompt does not show
+        patch, raw = kgcompass.patch(text, base_files()[task]), ''
+    elif experiment == 'agentless':  # files is the prompt
+        intervals = agentless.shown_intervals(files, base_files()[task])
+        shown_only = condition in ('native_localization', 'oracle_locations')  # the evidence prompts allow edits of the whole files
+        patch, raw = agentless.patch(text, {p: base_files()[task][p] for p in intervals}, intervals if shown_only else None)
+    else:
+        patch, raw = agentless.patch(text, {p: base_files()[task][p] for p in files})
     edited = edited_targets(patch, TARGETS[task])
     return {'instance_id': task, 'condition': condition, 'finish_reason': finish, 'edits_target': None if edited is None else bool(edited),
             'edited_targets': edited, 'patch': patch, 'rejected_patch': '' if patch else raw}
@@ -106,7 +114,8 @@ def items(run, released):
     requests, responses, full = {}, {}, {}
     for task, condition, kind, data in runs.load(experiment, llm, ('request', 'response') if released else ('request',)):
         if kind == 'request':
-            requests[task, condition] = runs.shown_files(runs.prompt(json.loads(data)))
+            text = runs.prompt(json.loads(data))
+            requests[task, condition] = text if experiment in runs.SYSTEM_FILES else runs.shown_files(text)
         else:
             responses[task, condition] = json.loads(data)
     if not released:
@@ -122,11 +131,12 @@ def items(run, released):
         size = '50' if condition.endswith('_50') else '20'
         files = full[task, size] if experiment == 'compression' else requests[task, condition]
         choice = r['choices'][0]
-        yield task, condition, choice['message'].get('content') or '', files, choice['finish_reason']
+        yield experiment, task, condition, choice['message'].get('content') or '', files, choice['finish_reason']
 
 
 def setup():
     global TARGETS
+    warnings.simplefilter('ignore', SyntaxWarning)  # from the code that is checked
     TARGETS = targets()
     base_files()
 
